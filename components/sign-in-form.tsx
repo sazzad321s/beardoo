@@ -8,10 +8,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { GoogleIcon } from "@/components/google-icon"
 import { authClient } from "@/lib/auth-client"
-import { redirect } from "next/navigation"
+import { useRouter } from "next/navigation"
+
 
 export function SignInForm() {
   const [showPassword, setShowPassword] = React.useState(false)
+  const router = useRouter()
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -30,7 +32,7 @@ export function SignInForm() {
     }
     if (signInData) {
       console.log("Sign-in successful:", signInData)
-      redirect("/")
+      router.push("/")
     }
   }
 
