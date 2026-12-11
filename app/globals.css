@@ -137,3 +137,25 @@
     @apply font-sans;
     }
 }
+
+/* Auth forms sit directly on the background photo below the lg breakpoint. */
+@media (width < 64rem) {
+  .auth-form-on-image {
+    --background: oklch(1 0 0 / 12%);
+    --foreground: oklch(0.985 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --muted-foreground: oklch(1 0 0 / 72%);
+    --input: oklch(1 0 0 / 30%);
+    --border: oklch(1 0 0 / 22%);
+    --ring: oklch(1 0 0 / 55%);
+    color: var(--foreground);
+  }
+
+  .auth-form-on-image .text-brand {
+    color: #f2a9bf;
+  }
+
+  .auth-form-on-image .text-emerald-600 {
+    color: oklch(0.845 0.143 164.978);
+  }
+}
