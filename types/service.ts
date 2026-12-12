@@ -28,7 +28,7 @@ export type Service = {
   status: ServiceStatus
   /** Public image URL from the services API. */
   image: string | null
-  /** ISO timestamp, set by the API when the service is created. */
+  /** ISO timestamp assigned when the service is created. */
   createdAt: string
 }
 

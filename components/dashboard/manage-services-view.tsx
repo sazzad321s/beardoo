@@ -25,138 +25,16 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { createService } from "@/lib/action/services"
 import type { NewServiceInput, Service, ServiceStatus } from "@/types/service"
-
-/** Temporary demo data — replace with services fetched from the API. */
-const initialServices: Service[] = [
-  {
-    id: "svc-1",
-    name: "Signature Haircut & Blow-dry",
-    category: "Haircut & Styling",
-    description:
-      "A tailored cut shaped around your face and hair type, finished with a blow-dry.",
-    price: 1200,
-    durationMinutes: 60,
-    status: "active",
-    image: "/banner.avif",
-    createdAt: "2026-11-02T09:15:00.000Z",
-  },
-  {
-    id: "svc-2",
-    name: "Balayage Colour",
-    category: "Hair Coloring",
-    description:
-      "Hand-painted highlights that grow out softly. Includes a toner and gloss.",
-    price: 6500,
-    durationMinutes: 180,
-    status: "active",
-    image: "/sign-in-side.avif",
-    createdAt: "2026-11-04T11:40:00.000Z",
-  },
-  {
-    id: "svc-3",
-    name: "Keratin Smoothing Treatment",
-    category: "Hair Treatment",
-    description:
-      "Smooths frizz and adds shine for up to three months. Ideal for dry hair.",
-    price: 5500,
-    durationMinutes: 150,
-    status: "active",
-    image: "/sign-up-side.avif",
-    createdAt: "2026-11-06T14:05:00.000Z",
-  },
-  {
-    id: "svc-4",
-    name: "Deep Cleansing Facial",
-    category: "Facial & Skincare",
-    description:
-      "Deep cleanse, gentle exfoliation and a hydrating mask, tailored to your skin.",
-    price: 2200,
-    durationMinutes: 60,
-    status: "active",
-    image: "/How_it_works.avif",
-    createdAt: "2026-11-08T10:20:00.000Z",
-  },
-  {
-    id: "svc-5",
-    name: "Gel Nail Art",
-    category: "Manicure & Pedicure",
-    description:
-      "Long-lasting gel colour with hand-painted nail art of your choice.",
-    price: 1800,
-    durationMinutes: 75,
-    status: "inactive",
-    image: "/banner.avif",
-    createdAt: "2026-11-10T16:45:00.000Z",
-  },
-  {
-    id: "svc-6",
-    name: "Bridal Makeup",
-    category: "Makeup",
-    description:
-      "A full bridal look with a trial-ready finish that lasts through the day.",
-    price: 8500,
-    durationMinutes: 120,
-    status: "active",
-    image: "/sign-up-side.avif",
-    createdAt: "2026-11-12T08:30:00.000Z",
-  },
-  {
-    id: "svc-7",
-    name: "Relaxing Swedish Massage",
-    category: "Spa & Massage",
-    description:
-      "A gentle full-body massage with warm oils to release tension and stress.",
-    price: 3500,
-    durationMinutes: 60,
-    status: "active",
-    image: "/sign-in-side.avif",
-    createdAt: "2026-11-14T12:00:00.000Z",
-  },
-  {
-    id: "svc-8",
-    name: "Blow-dry & Styling",
-    category: "Haircut & Styling",
-    description:
-      "A quick wash and blow-dry with a smooth, long-lasting finish.",
-    price: 900,
-    durationMinutes: 30,
-    status: "inactive",
-    image: "/How_it_works.avif",
-    createdAt: "2026-11-16T15:10:00.000Z",
-  },
-  {
-    id: "svc-9",
-    name: "Root Touch-up",
-    category: "Hair Coloring",
-    description:
-      "Colour refresh for regrowth, matched precisely to your existing shade.",
-    price: 2800,
-    durationMinutes: 60,
-    status: "active",
-    image: "/banner.avif",
-    createdAt: "2026-11-18T09:00:00.000Z",
-  },
-  {
-    id: "svc-10",
-    name: "Scalp Detox Treatment",
-    category: "Hair Treatment",
-    description:
-      "A clarifying scalp treatment that removes build-up and restores balance.",
-    price: 2400,
-    durationMinutes: 45,
-    status: "inactive",
-    image: "/sign-in-side.avif",
-    createdAt: "2026-11-20T13:25:00.000Z",
-  },
-]
 
 function formatPrice(price: number) {
   return `BDT ${price.toLocaleString("en-US")}`
 }
 
 export function ManageServicesView() {
-  const [services, setServices] = React.useState<Service[]>(initialServices)
+  // Services will come from the API. This starts empty on purpose.
+  const [services, setServices] = React.useState<Service[]>([])
   const [query, setQuery] = React.useState("")
   const [statusFilter, setStatusFilter] =
     React.useState<"all" | ServiceStatus>("all")
@@ -187,14 +65,8 @@ export function ManageServicesView() {
     )
   }
 
-  function handleAddService(input: NewServiceInput) {
-    // TODO: replace this local insert with a POST to the services API.
-    const service: Service = {
-      ...input,
-      id: crypto.randomUUID(),
-      image: input.image ? URL.createObjectURL(input.image) : null,
-      createdAt: new Date().toISOString(),
-    }
+  async function handleAddService(input: NewServiceInput) {
+    const service = await createService(input)
 
     setServices((current) => [service, ...current])
     setAddOpen(false)
@@ -295,7 +167,9 @@ export function ManageServicesView() {
                   colSpan={6}
                   className="py-12 text-center text-sm text-muted-foreground"
                 >
-                  No services match your search.
+                  {services.length === 0
+                    ? "No services yet. Click “Add service” to create your first one."
+                    : "No services match your search or filter."}
                 </TableCell>
               </TableRow>
             ) : (

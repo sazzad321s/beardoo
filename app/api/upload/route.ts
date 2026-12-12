@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server"
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024
-const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"])
+const ALLOWED_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/avif",
+])
 
 export async function POST(request: Request) {
   const apiKey = process.env.IMGBB_API_KEY
@@ -35,7 +40,7 @@ export async function POST(request: Request) {
 
   if (!ALLOWED_TYPES.has(file.type)) {
     return NextResponse.json(
-      { error: "Only PNG, JPG or WebP images are allowed." },
+      { error: "Only PNG, JPG, WebP or AVIF images are allowed." },
       { status: 415 }
     )
   }

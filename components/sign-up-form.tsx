@@ -189,7 +189,7 @@ export function SignUpForm() {
             id="profileImage"
             name="profileImage"
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/avif"
             onChange={handleFileChange}
             className="h-9 cursor-pointer py-1 file:mr-2 file:rounded-sm file:bg-white file:px-2 file:text-neutral-900 file:ring-1 file:ring-black/15"
           />
@@ -209,7 +209,7 @@ export function SignUpForm() {
               )}
             </span>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              PNG, JPG or WebP up to 2 MB.
+              PNG, JPG, WebP or AVIF up to 2 MB.
             </p>
           </div>
         </div>

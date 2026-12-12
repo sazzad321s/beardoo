@@ -30,7 +30,7 @@ import {
 type AddServiceDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit: (service: NewServiceInput) => void
+  onSubmit: (service: NewServiceInput) => Promise<void>
 }
 
 type FormState = {
@@ -60,6 +60,8 @@ export function AddServiceDialog({
 }: AddServiceDialogProps) {
   const [form, setForm] = React.useState<FormState>(emptyForm)
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   React.useEffect(() => {
@@ -79,6 +81,7 @@ export function AddServiceDialog({
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     if (fileInputRef.current) fileInputRef.current.value = ""
     setPreviewUrl(null)
+    setError(null)
     setForm(emptyForm)
   }
 
@@ -95,20 +98,32 @@ export function AddServiceDialog({
     updateField("image", file)
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setError(null)
+    setIsSubmitting(true)
 
-    onSubmit({
-      name: form.name.trim(),
-      category: form.category,
-      status: form.status,
-      description: form.description.trim(),
-      price: Number(form.price),
-      durationMinutes: Number(form.duration),
-      image: form.image,
-    })
+    try {
+      await onSubmit({
+        name: form.name.trim(),
+        category: form.category,
+        status: form.status,
+        description: form.description.trim(),
+        price: Number(form.price),
+        durationMinutes: Number(form.duration),
+        image: form.image,
+      })
 
-    resetForm()
+      resetForm()
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Something went wrong. Please try again."
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -262,31 +277,42 @@ export function AddServiceDialog({
                 id="service-image"
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp"
+                accept="image/png,image/jpeg,image/webp,image/avif"
                 required
                 onChange={handleImageChange}
                 className="h-10 cursor-pointer py-1 file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-2.5 file:text-sm file:font-medium file:text-foreground focus-visible:border-brand focus-visible:ring-brand/25"
               />
               <p className="text-xs text-muted-foreground">
-                Required. PNG, JPG or WebP up to 2 MB.
+                Required. PNG, JPG, WebP or AVIF up to 2 MB.
               </p>
             </div>
           </div>
+
+          {error ? (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              {error}
+            </p>
+          ) : null}
 
           <div className="mt-5 flex items-center justify-end gap-2 border-t border-border/70 pt-4">
             <Button
               type="button"
               variant="outline"
               onClick={() => handleOpenChange(false)}
+              disabled={isSubmitting}
               className="h-9 rounded-lg px-4"
             >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={isSubmitting}
               className="h-9 rounded-lg bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90"
             >
-              Add service
+              {isSubmitting ? "Adding…" : "Add service"}
             </Button>
           </div>
         </form>
