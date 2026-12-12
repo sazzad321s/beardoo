@@ -100,6 +100,16 @@ export function SignUpForm() {
     }
   }
 
+    const handleGoogleSignIn = async () => {
+        const {error} = await authClient.signIn.social({
+              provider: "google",
+              callbackURL: "/"
+          })
+         if (error) {
+          console.log("Google sign-in error:", error)
+         }
+    }
+
   return (
     <>
       <h1 className="font-display text-[32px] leading-tight font-semibold tracking-tight">
@@ -232,6 +242,7 @@ export function SignUpForm() {
         type="button"
         variant="outline"
         className="h-10 w-full rounded-lg text-sm font-semibold"
+        onClick={handleGoogleSignIn}
       >
         <GoogleIcon className="size-4" />
         Sign up with Google

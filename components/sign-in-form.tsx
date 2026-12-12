@@ -11,6 +11,7 @@ import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
 
 
+
 export function SignInForm() {
   const [showPassword, setShowPassword] = React.useState(false)
   const router = useRouter()
@@ -34,6 +35,16 @@ export function SignInForm() {
       console.log("Sign-in successful:", signInData)
       router.push("/")
     }
+  }
+
+  const handleGoogleSignIn = async () => {
+      const {error} = await authClient.signIn.social({
+            provider: "google",
+            callbackURL: "/"
+        })
+       if (error) {
+        console.log("Google sign-in error:", error)
+       }
   }
 
   return (
@@ -98,6 +109,7 @@ export function SignInForm() {
         type="button"
         variant="outline"
         className="h-10 w-full rounded-lg text-sm font-semibold"
+        onClick={handleGoogleSignIn}
       >
         <GoogleIcon className="size-4" />
         Continue with Google
