@@ -264,7 +264,7 @@ export function ManageServicesView() {
       </div>
 
       <div className="mt-6 overflow-hidden rounded-xl border border-border/70 bg-background">
-        <Table className="min-w-[860px]">
+        <Table className="min-w-215">
           <TableHeader>
             <TableRow className="border-border/70 bg-muted/40 hover:bg-muted/40">
               <TableHead className="h-11 w-[32%] pl-4 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
