@@ -22,19 +22,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { authClient, useSession } from "@/lib/auth-client"
-import { cn } from "@/lib/utils"
+import { getDashboardPath, normalizeRole } from "@/lib/roles"
+import { cn, getInitials } from "@/lib/utils"
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/services", label: "Browse Services" },
 ]
-
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return "B"
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
 
 export function SiteHeader() {
   const pathname = usePathname()
@@ -43,6 +37,8 @@ export function SiteHeader() {
   const { data: session, isPending } = useSession()
 
   const user = session?.user
+  const role = normalizeRole(user?.role)
+  const dashboardHref = getDashboardPath(role)
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? "Account"
 
   const isActive = (href: string) =>
@@ -85,6 +81,19 @@ export function SiteHeader() {
               {link.label}
             </Link>
           ))}
+          {user ? (
+            <Link
+              href={dashboardHref}
+              className={cn(
+                "text-[15px] font-medium transition-colors hover:text-foreground",
+                pathname.startsWith("/dashboard")
+                  ? "text-brand"
+                  : "text-muted-foreground"
+              )}
+            >
+              Dashboard
+            </Link>
+          ) : null}
         </nav>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
@@ -136,7 +145,7 @@ export function SiteHeader() {
                 </div>
                 <DropdownMenuSeparator className="mx-0" />
                 <DropdownMenuItem
-                  render={<Link href="/dashboard" />}
+                  render={<Link href={dashboardHref} />}
                   className="mt-1 gap-2.5 rounded-lg px-2.5 py-2.5 text-[15px] focus:bg-brand-soft! focus:text-brand! dark:focus:bg-brand/15! dark:focus:text-[#f4b8cb]!"
                 >
                   <LayoutGrid
@@ -231,7 +240,7 @@ export function SiteHeader() {
             {user ? (
               <>
                 <Link
-                  href="/dashboard"
+                  href={dashboardHref}
                   onClick={() => setMenuOpen(false)}
                   className="rounded-lg px-3 py-2.5 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >

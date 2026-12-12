@@ -42,6 +42,7 @@
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-brand-soft: var(--brand-soft);
+    --color-gold: var(--gold);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -87,6 +88,7 @@
     --brand: #9d2b4d;
     --brand-foreground: #ffffff;
     --brand-soft: #f7e9ee;
+    --gold: #857c40;
 }
 
 .dark {
@@ -124,6 +126,7 @@
     --brand: #b73f63;
     --brand-foreground: #ffffff;
     --brand-soft: #2a1720;
+    --gold: #a9a36b;
 }
 
 @layer base {
