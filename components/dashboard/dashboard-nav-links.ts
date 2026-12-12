@@ -33,17 +33,17 @@ export const dashboardNav: Record<UserRole, DashboardNavConfig> = {
         exact: true,
       },
       {
-        href: "/dashboard/admin/services",
+        href: "/dashboard/admin/manage-services",
         label: "Manage Services",
         icon: Scissors,
       },
       {
-        href: "/dashboard/admin/appointments",
+        href: "/dashboard/admin/manage-appointments",
         label: "Manage Appointments",
         icon: CalendarDays,
       },
       {
-        href: "/dashboard/admin/users",
+        href: "/dashboard/admin/manage-users",
         label: "Manage Users",
         icon: Users,
       },

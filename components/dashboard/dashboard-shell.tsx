@@ -20,7 +20,7 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
 
   return (
     <div className="flex min-h-[calc(100svh-4rem)] lg:min-h-[calc(100svh-4.75rem)]">
-      <aside className="hidden w-[264px] shrink-0 border-r border-border/70 lg:block">
+      <aside className="hidden w-66 shrink-0 border-r border-border/70 lg:block">
         <div className="sticky top-19 h-[calc(100svh-4.75rem)]">
           <DashboardSidebar role={role} user={user} />
         </div>
@@ -51,7 +51,7 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
       {menuOpen ? (
         <div
           id="dashboard-mobile-menu"
-          className="fixed inset-0 z-[60] lg:hidden"
+          className="fixed inset-0 z-60 lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={`${nav.title} menu`}
@@ -62,7 +62,7 @@ export function DashboardShell({ role, user, children }: DashboardShellProps) {
             aria-label="Close dashboard menu"
             className="absolute inset-0 bg-black/50"
           />
-          <div className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] border-r border-border/70 shadow-xl">
+          <div className="absolute inset-y-0 left-0 w-70 max-w-[85vw] border-r border-border/70 shadow-xl">
             <DashboardSidebar
               role={role}
               user={user}

@@ -83,7 +83,7 @@ export function DashboardSidebar({
                 )}
               >
                 <Icon
-                  className="size-[18px] shrink-0"
+                  className="size-4.5 shrink-0"
                   strokeWidth={1.6}
                   aria-hidden="true"
                 />
