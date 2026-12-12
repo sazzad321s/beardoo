@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server"
 
-const MAX_FILE_SIZE = 2 * 1024 * 1024
 const ALLOWED_TYPES = new Set([
   "image/png",
   "image/jpeg",
@@ -42,13 +41,6 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Only PNG, JPG, WebP or AVIF images are allowed." },
       { status: 415 }
-    )
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
-    return NextResponse.json(
-      { error: "Image must be 2 MB or smaller." },
-      { status: 413 }
     )
   }
 

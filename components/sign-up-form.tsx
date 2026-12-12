@@ -209,7 +209,7 @@ export function SignUpForm() {
               )}
             </span>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              PNG, JPG, WebP or AVIF up to 2 MB.
+              PNG, JPG, WebP or AVIF.
             </p>
           </div>
         </div>

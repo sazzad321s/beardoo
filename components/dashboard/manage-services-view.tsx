@@ -4,7 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 import { Pencil, Plus, Scissors, Search, Trash2 } from "lucide-react"
 
-import { AddServiceDialog } from "@/components/dashboard/add-service-dialog"
+import { ServiceFormDialog } from "@/components/dashboard/service-form-dialog"
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,20 +25,34 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
-import { createService } from "@/lib/action/services"
+import { getServices } from "@/lib/api/services"
+import { createService, deleteService, updateService } from "@/lib/action/services"
 import type { NewServiceInput, Service, ServiceStatus } from "@/types/service"
 
 function formatPrice(price: number) {
   return `BDT ${price.toLocaleString("en-US")}`
 }
 
-export function ManageServicesView() {
-  // Services will come from the API. This starts empty on purpose.
-  const [services, setServices] = React.useState<Service[]>([])
+type ManageServicesViewProps = {
+  initialServices?: Service[]
+  initialError?: string | null
+}
+
+export function ManageServicesView({
+  initialServices = [],
+  initialError = null,
+}: ManageServicesViewProps) {
+  const [services, setServices] = React.useState<Service[]>(initialServices)
+  const [isLoading, setIsLoading] = React.useState(false)
+  const [loadError, setLoadError] = React.useState<string | null>(initialError)
   const [query, setQuery] = React.useState("")
   const [statusFilter, setStatusFilter] =
     React.useState<"all" | ServiceStatus>("all")
-  const [addOpen, setAddOpen] = React.useState(false)
+  const [formOpen, setFormOpen] = React.useState(false)
+  const [formKey, setFormKey] = React.useState(0)
+  const [editingService, setEditingService] = React.useState<Service | null>(
+    null
+  )
 
   const searchTerm = query.trim().toLowerCase()
   const filteredServices = services.filter((service) => {
@@ -65,11 +79,63 @@ export function ManageServicesView() {
     )
   }
 
-  async function handleAddService(input: NewServiceInput) {
-    const service = await createService(input)
+  async function handleDeleteService(service: Service) {
+    try {
+      await deleteService(service)
+      setServices((current) => current.filter((s) => s.id !== service.id))
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : "Could not delete the service. Please try again."
+      )
+    }
+  }
 
-    setServices((current) => [service, ...current])
-    setAddOpen(false)
+  async function reloadServices() {
+    setIsLoading(true)
+    setLoadError(null)
+
+    try {
+      setServices(await getServices())
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? error.message
+          : "Could not load services. Please try again."
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  function openAddDialog() {
+    setEditingService(null)
+    setFormKey((key) => key + 1)
+    setFormOpen(true)
+  }
+
+  function openEditDialog(service: Service) {
+    setEditingService(service)
+    setFormKey((key) => key + 1)
+    setFormOpen(true)
+  }
+
+  async function handleSaveService(input: NewServiceInput) {
+    if (editingService) {
+      const updated = await updateService(editingService, input)
+      setServices((current) =>
+        current.map((service) =>
+          service.id === updated.id ? updated : service
+        )
+      )
+    } else {
+      const created = await createService(input)
+      setServices((current) => [created, ...current])
+    }
+
+    setLoadError(null)
+    setFormOpen(false)
   }
 
   return (
@@ -81,7 +147,7 @@ export function ManageServicesView() {
         actions={
           <Button
             type="button"
-            onClick={() => setAddOpen(true)}
+            onClick={openAddDialog}
             className="h-10 gap-2 rounded-lg bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90"
           >
             <Plus className="size-4" aria-hidden="true" />
@@ -131,7 +197,9 @@ export function ManageServicesView() {
         </Select>
 
         <p className="text-sm whitespace-nowrap text-muted-foreground">
-          {filteredServices.length} of {services.length} services
+          {isLoading
+            ? "Loading services…"
+            : `${filteredServices.length} of ${services.length} services`}
         </p>
       </div>
 
@@ -161,7 +229,31 @@ export function ManageServicesView() {
           </TableHeader>
 
           <TableBody>
-            {filteredServices.length === 0 ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={6}
+                  className="py-12 text-center text-sm text-muted-foreground"
+                >
+                  Loading services…
+                </TableCell>
+              </TableRow>
+            ) : loadError ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-12 text-center">
+                  <p className="text-sm text-destructive">{loadError}</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={reloadServices}
+                    className="mt-3 h-8 rounded-lg px-3 text-xs"
+                  >
+                    Try again
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ) : filteredServices.length === 0 ? (
               <TableRow>
                 <TableCell
                   colSpan={6}
@@ -253,6 +345,7 @@ export function ManageServicesView() {
                           type="button"
                           variant="outline"
                           size="sm"
+                          onClick={() => openEditDialog(service)}
                           className="h-7 w-17 justify-center gap-1.5 px-2 text-xs"
                         >
                           <Pencil className="size-3.5" aria-hidden="true" />
@@ -277,10 +370,12 @@ export function ManageServicesView() {
         </Table>
       </div>
 
-      <AddServiceDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-        onSubmit={handleAddService}
+      <ServiceFormDialog
+        key={formKey}
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        service={editingService}
+        onSubmit={handleSaveService}
       />
     </>
   )

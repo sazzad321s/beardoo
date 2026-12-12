@@ -76,3 +76,46 @@ export async function createService(input: NewServiceInput): Promise<Service> {
     id: result.insertedId ?? crypto.randomUUID(),
   }
 }
+
+/** Updates an existing service and returns it in table shape. */
+export async function updateService(
+  service: Service,
+  input: NewServiceInput
+): Promise<Service> {
+  // Keep the current image unless the user picked a new file.
+  const image = input.image
+    ? await uploadServiceImage(input.image)
+    : service.image
+
+  const payload = {
+    name: input.name,
+    category: input.category,
+    description: input.description,
+    price: input.price,
+    durationMinutes: input.durationMinutes,
+    status: input.status,
+    image,
+  }
+
+  let response: Response
+
+  try {
+    response = await fetch(`${API_BASE_URL}/services/${service.id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    })
+  } catch {
+    throw new Error(
+      "Could not reach the services API. Please check your connection and try again."
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error("Could not update the service. Please try again.")
+  }
+
+  return { ...service, ...payload }
+}

@@ -4,11 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -23,14 +19,17 @@ import {
   SERVICE_CATEGORIES,
   SERVICE_STATUSES,
   type NewServiceInput,
+  type Service,
   type ServiceCategory,
   type ServiceStatus,
 } from "@/types/service"
 
-type AddServiceDialogProps = {
+type ServiceFormDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit: (service: NewServiceInput) => Promise<void>
+  /** When provided, the dialog edits this service instead of creating a new one. */
+  service?: Service | null
+  onSubmit: (input: NewServiceInput) => Promise<void>
 }
 
 type FormState = {
@@ -53,22 +52,42 @@ const emptyForm: FormState = {
   image: null,
 }
 
-export function AddServiceDialog({
+function formFromService(service: Service): FormState {
+  return {
+    name: service.name,
+    category: service.category,
+    status: service.status,
+    description: service.description,
+    price: String(service.price),
+    duration: String(service.durationMinutes),
+    image: null,
+  }
+}
+
+export function ServiceFormDialog({
   open,
   onOpenChange,
+  service = null,
   onSubmit,
-}: AddServiceDialogProps) {
-  const [form, setForm] = React.useState<FormState>(emptyForm)
+}: ServiceFormDialogProps) {
+  const isEditing = Boolean(service)
+  const [form, setForm] = React.useState<FormState>(() =>
+    service ? formFromService(service) : emptyForm
+  )
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const previewUrlRef = React.useRef<string | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
+  // Release the last preview URL when the dialog unmounts.
   React.useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl)
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
     }
-  }, [previewUrl])
+  }, [])
+
+  const previewSrc = previewUrl ?? service?.image ?? null
 
   function updateField<Key extends keyof FormState>(
     key: Key,
@@ -77,24 +96,17 @@ export function AddServiceDialog({
     setForm((current) => ({ ...current, [key]: value }))
   }
 
-  function resetForm() {
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    if (fileInputRef.current) fileInputRef.current.value = ""
-    setPreviewUrl(null)
-    setError(null)
-    setForm(emptyForm)
-  }
-
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) resetForm()
+    if (!nextOpen) setError(null)
     onOpenChange(nextOpen)
   }
 
   function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null
 
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    setPreviewUrl(file ? URL.createObjectURL(file) : null)
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    previewUrlRef.current = file ? URL.createObjectURL(file) : null
+    setPreviewUrl(previewUrlRef.current)
     updateField("image", file)
   }
 
@@ -113,8 +125,6 @@ export function AddServiceDialog({
         durationMinutes: Number(form.duration),
         image: form.image,
       })
-
-      resetForm()
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -131,23 +141,12 @@ export function AddServiceDialog({
       <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[520px]">
         <div className="px-5 pt-5">
           <DialogTitle className="font-display text-xl font-semibold tracking-tight">
-            Add new service
+            {isEditing ? "Update service" : "Add new service"}
           </DialogTitle>
           <div
-            className="relative mt-3 h-3.5 w-full overflow-hidden rounded-full bg-brand-soft"
+            className="mt-3 h-3.5 w-full rounded-full bg-brand-soft"
             aria-hidden="true"
-          >
-            {previewUrl ? (
-              <Image
-                src={previewUrl}
-                alt=""
-                fill
-                unoptimized
-                sizes="480px"
-                className="object-cover"
-              />
-            ) : null}
-          </div>
+          />
         </div>
 
         <form onSubmit={handleSubmit} className="px-5 py-4">
@@ -273,17 +272,34 @@ export function AddServiceDialog({
 
             <div className="space-y-2">
               <Label htmlFor="service-image">Service image</Label>
+
+              {previewSrc ? (
+                <span className="relative block size-14 overflow-hidden rounded-lg border border-border bg-muted">
+                  <Image
+                    src={previewSrc}
+                    alt="Service image preview"
+                    fill
+                    unoptimized
+                    sizes="56px"
+                    className="object-cover"
+                  />
+                </span>
+              ) : null}
+
               <Input
                 id="service-image"
                 ref={fileInputRef}
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/avif"
-                required
+                required={!isEditing}
                 onChange={handleImageChange}
                 className="h-10 cursor-pointer py-1 file:mr-2 file:rounded-md file:border-0 file:bg-muted file:px-2.5 file:text-sm file:font-medium file:text-foreground focus-visible:border-brand focus-visible:ring-brand/25"
               />
+
               <p className="text-xs text-muted-foreground">
-                Required. PNG, JPG, WebP or AVIF up to 2 MB.
+                {isEditing
+                  ? "Leave empty to keep the current image. PNG, JPG, WebP or AVIF."
+                  : "Required. PNG, JPG, WebP or AVIF."}
               </p>
             </div>
           </div>
@@ -312,7 +328,13 @@ export function AddServiceDialog({
               disabled={isSubmitting}
               className="h-9 rounded-lg bg-brand px-4 font-semibold text-brand-foreground hover:bg-brand/90"
             >
-              {isSubmitting ? "Adding…" : "Add service"}
+              {isSubmitting
+                ? isEditing
+                  ? "Saving…"
+                  : "Adding…"
+                : isEditing
+                  ? "Save changes"
+                  : "Add service"}
             </Button>
           </div>
         </form>
