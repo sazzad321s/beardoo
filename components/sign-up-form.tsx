@@ -47,6 +47,7 @@ export function SignUpForm() {
     try {
       const formData = new FormData(event.currentTarget)
       const data = Object.fromEntries(formData.entries())
+      const phone = String(data.phone ?? "").trim()
 
       let imageUrl: string | undefined
       const file = formData.get("profileImage")
@@ -74,6 +75,7 @@ export function SignUpForm() {
         name: String(data.fullName),
         email: String(data.email),
         password: String(data.password),
+        ...(phone ? { phone } : {}),
         ...(imageUrl ? { image: imageUrl } : {}),
         isBlocked: false,
         callbackURL: "/",
@@ -139,6 +141,18 @@ export function SignUpForm() {
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
+            className="h-9"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="phone">Phone number</Label>
+          <Input
+            id="phone"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="+880 1712 345678"
             className="h-9"
           />
         </div>

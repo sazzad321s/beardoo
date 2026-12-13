@@ -69,7 +69,7 @@ export const dashboardNav: Record<UserRole, DashboardNavConfig> = {
         exact: true,
       },
       {
-        href: "/dashboard/customer/appointments",
+        href: "/dashboard/customer/my-appointments",
         label: "My Appointments",
         icon: CalendarDays,
       },

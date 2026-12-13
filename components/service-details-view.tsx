@@ -1,11 +1,19 @@
+'use client'
+
+import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { CalendarDays, Scissors } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { toast } from "@/components/ui/toast"
+import { createAppointmentRequest } from "@/lib/action/appointments"
+import { cn } from "@/lib/utils"
+import type { AppointmentCustomer } from "@/types/appointment"
 import type { Service } from "@/types/service"
 
 const TIME_SLOTS = [
@@ -94,9 +102,93 @@ function ServiceThumbnail({ service }: { service: Service }) {
   )
 }
 
-function AppointmentRequest({ service }: { service: Service }) {
+function formatAppointmentDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })
+}
+
+function AppointmentRequest({
+  service,
+  customer,
+}: {
+  service: Service
+  customer: AppointmentCustomer
+}) {
+  const router = useRouter()
+  const [appointmentDate, setAppointmentDate] = React.useState("")
+  const [appointmentTime, setAppointmentTime] = React.useState("")
+  const [message, setMessage] = React.useState("")
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (!appointmentDate) {
+      setError("Please choose an appointment date.")
+      return
+    }
+
+    const now = new Date()
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+
+    if (appointmentDate < today) {
+      setError("Please choose today or a future date.")
+      return
+    }
+
+    if (!appointmentTime) {
+      setError("Please choose a time slot.")
+      return
+    }
+
+    setError(null)
+    setIsSubmitting(true)
+
+    try {
+      await createAppointmentRequest({
+        serviceId: service.id,
+        serviceName: service.name,
+        serviceImage: service.image ?? "",
+        category: service.category,
+        price: service.price,
+        durationMinutes: service.durationMinutes,
+        appointmentDate,
+        appointmentTime,
+        userId: customer.id,
+        userName: customer.name,
+        userEmail: customer.email,
+        userPhone: customer.phone,
+        additionalMessage: message.trim(),
+      })
+
+      toast.add({
+        type: "success",
+        title: "Appointment requested",
+        description: `We sent your request for ${service.name} on ${formatAppointmentDate(appointmentDate)} at ${appointmentTime}. The salon will confirm it soon.`,
+      })
+
+      router.push("/dashboard/customer/my-appointments")
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Something went wrong. Please try again."
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
   return (
-    <div className="mt-6 rounded-xl bg-muted/50 p-4 sm:p-5">
+    <form
+      onSubmit={handleSubmit}
+      className="mt-6 rounded-xl bg-muted/50 p-4 sm:p-5"
+    >
       <h2 className="font-display text-lg font-semibold tracking-tight">
         Request an appointment
       </h2>
@@ -112,8 +204,13 @@ function AppointmentRequest({ service }: { service: Service }) {
         <div className="relative">
           <Input
             id="appointment-date"
-            placeholder="mm/dd/yyyy"
-            className="h-10 bg-background pr-9 focus-visible:border-brand focus-visible:ring-brand/25"
+            type="date"
+            value={appointmentDate}
+            onChange={(event) => {
+              setAppointmentDate(event.target.value)
+              setError(null)
+            }}
+            className="h-10 bg-background pr-9 focus-visible:border-brand focus-visible:ring-brand/25 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0"
           />
           <CalendarDays
             className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -134,14 +231,26 @@ function AppointmentRequest({ service }: { service: Service }) {
               <button
                 key={slot}
                 type="button"
-                className="h-8 rounded-md border border-border/70 bg-muted text-[11px] text-muted-foreground transition-colors hover:border-brand/40 hover:text-foreground"
+                onClick={() => {
+                  setAppointmentTime(slot)
+                  setError(null)
+                }}
+                aria-pressed={appointmentTime === slot}
+                className={cn(
+                  "h-8 rounded-md border text-[11px] transition-colors",
+                  appointmentTime === slot
+                    ? "border-brand bg-brand font-semibold text-brand-foreground"
+                    : "border-border/70 bg-muted text-muted-foreground hover:border-brand/40 hover:text-foreground"
+                )}
               >
                 {slot}
               </button>
             ))}
           </div>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            Choose a date to see open slots.
+            {appointmentTime
+              ? `Selected ${appointmentTime}.`
+              : "Choose a date and a slot that suits you."}
           </p>
         </div>
       </div>
@@ -154,10 +263,14 @@ function AppointmentRequest({ service }: { service: Service }) {
           id="appointment-message"
           rows={3}
           maxLength={500}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
           placeholder="Anything we should know? For example allergies or a reference photo."
           className="min-h-20 resize-none bg-background focus-visible:border-brand focus-visible:ring-brand/25"
         />
-        <p className="text-right text-[11px] text-muted-foreground">0/500</p>
+        <p className="text-right text-[11px] text-muted-foreground">
+          {message.length}/500
+        </p>
       </div>
 
       <div className="mt-3 flex items-center gap-3 rounded-lg bg-brand-soft p-2">
@@ -172,23 +285,33 @@ function AppointmentRequest({ service }: { service: Service }) {
         </div>
       </div>
 
+      {error ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs font-medium text-red-600 dark:text-red-400"
+        >
+          {error}
+        </p>
+      ) : null}
+
       <Button
-        type="button"
+        type="submit"
+        disabled={isSubmitting}
         className="mt-4 h-10 w-full rounded-lg bg-brand font-semibold text-brand-foreground hover:bg-brand/90"
       >
-        Request appointment
+        {isSubmitting ? "Requesting..." : "Request appointment"}
       </Button>
-    </div>
+    </form>
   )
 }
 
 type ServiceDetailsViewProps = {
   service: Service
-  /** Customers can request appointments; admins only see the service details. */
-  canBook: boolean
+  /** Customers can request appointments; admins get `null` and only see details. */
+  customer: AppointmentCustomer | null
 }
 
-export function ServiceDetailsView({ service, canBook }: ServiceDetailsViewProps) {
+export function ServiceDetailsView({ service, customer }: ServiceDetailsViewProps) {
   const isBookable = service.status === "active"
 
   return (
@@ -253,7 +376,9 @@ export function ServiceDetailsView({ service, canBook }: ServiceDetailsViewProps
               </p>
             </section>
 
-            {canBook ? <AppointmentRequest service={service} /> : null}
+            {customer ? (
+              <AppointmentRequest service={service} customer={customer} />
+            ) : null}
           </div>
         </div>
       </div>

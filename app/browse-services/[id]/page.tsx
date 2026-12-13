@@ -5,6 +5,7 @@ import { ServiceDetailsView } from "@/components/service-details-view"
 import { getServiceById } from "@/lib/api/services"
 import { normalizeRole } from "@/lib/roles"
 import { requireUser } from "@/lib/session"
+import type { AppointmentCustomer } from "@/types/appointment"
 import type { Service } from "@/types/service"
 
 export const metadata: Metadata = {
@@ -24,6 +25,16 @@ export default async function ServiceDetailsPage({
   const session = await requireUser()
   const canBook = normalizeRole(session.user.role) === "customer"
 
+  // Admins only view details, so they do not need customer details.
+  const customer: AppointmentCustomer | null = canBook
+    ? {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        phone: session.user.phone ?? "",
+      }
+    : null
+
   const { id } = await params
 
   let service: Service | null = null
@@ -36,5 +47,5 @@ export default async function ServiceDetailsPage({
 
   if (!service) notFound()
 
-  return <ServiceDetailsView service={service} canBook={canBook} />
+  return <ServiceDetailsView service={service} customer={customer} />
 }
