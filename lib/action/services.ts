@@ -119,3 +119,22 @@ export async function updateService(
 
   return { ...service, ...payload }
 }
+
+/** Deletes a service from the Beardoo API. */
+export async function deleteService(service: Service): Promise<void> {
+  let response: Response
+
+  try {
+    response = await fetch(`${API_BASE_URL}/services/${service.id}`, {
+      method: "DELETE",
+    })
+  } catch {
+    throw new Error(
+      "Could not reach the services API. Please check your connection and try again."
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error("Could not delete the service. Please try again.")
+  }
+}

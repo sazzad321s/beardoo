@@ -4,6 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 import { Pencil, Plus, Scissors, Search, Trash2 } from "lucide-react"
 
+import { DeleteServiceDialog } from "@/components/dashboard/delete-service-dialog"
 import { ServiceFormDialog } from "@/components/dashboard/service-form-dialog"
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header"
 import { Button } from "@/components/ui/button"
@@ -24,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 import { getServices } from "@/lib/api/services"
 import { createService, deleteService, updateService } from "@/lib/action/services"
@@ -53,6 +55,9 @@ export function ManageServicesView({
   const [editingService, setEditingService] = React.useState<Service | null>(
     null
   )
+  const [deletingService, setDeletingService] = React.useState<Service | null>(
+    null
+  )
 
   const searchTerm = query.trim().toLowerCase()
   const filteredServices = services.filter((service) => {
@@ -80,16 +85,14 @@ export function ManageServicesView({
   }
 
   async function handleDeleteService(service: Service) {
-    try {
-      await deleteService(service)
-      setServices((current) => current.filter((s) => s.id !== service.id))
-    } catch (error) {
-      setLoadError(
-        error instanceof Error
-          ? error.message
-          : "Could not delete the service. Please try again."
-      )
-    }
+    await deleteService(service)
+    setServices((current) => current.filter((s) => s.id !== service.id))
+    setDeletingService(null)
+    toast.add({
+      type: "success",
+      title: "Service deleted",
+      description: `“${service.name}” is no longer available for booking.`,
+    })
   }
 
   async function reloadServices() {
@@ -129,9 +132,19 @@ export function ManageServicesView({
           service.id === updated.id ? updated : service
         )
       )
+      toast.add({
+        type: "success",
+        title: "Service updated",
+        description: `“${updated.name}” was saved successfully.`,
+      })
     } else {
       const created = await createService(input)
       setServices((current) => [created, ...current])
+      toast.add({
+        type: "success",
+        title: "Service added",
+        description: `“${created.name}” is now available for booking.`,
+      })
     }
 
     setLoadError(null)
@@ -355,6 +368,7 @@ export function ManageServicesView({
                           type="button"
                           variant="outline"
                           size="sm"
+                          onClick={() => setDeletingService(service)}
                           className="h-7 w-17 justify-center gap-1.5 px-2 text-xs text-destructive hover:text-destructive"
                         >
                           <Trash2 className="size-3.5" aria-hidden="true" />
@@ -377,6 +391,16 @@ export function ManageServicesView({
         service={editingService}
         onSubmit={handleSaveService}
       />
+
+      {deletingService ? (
+        <DeleteServiceDialog
+          service={deletingService}
+          onOpenChange={(open) => {
+            if (!open) setDeletingService(null)
+          }}
+          onConfirm={handleDeleteService}
+        />
+      ) : null}
     </>
   )
 }
