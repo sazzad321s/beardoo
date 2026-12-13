@@ -2,6 +2,11 @@ import Image from "next/image"
 import Link from "next/link"
 import { Scissors } from "lucide-react"
 
+import {
+  AppointmentStatusBadge,
+  PaymentBadge,
+} from "@/components/dashboard/appointment-badges"
+import { AppointmentFilters } from "@/components/dashboard/appointment-filters"
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header"
 import {
   Table,
@@ -11,25 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  formatAppointmentDate,
+  formatPrice,
+  formatRequestedAt,
+} from "@/lib/appointment-format"
 import { cn } from "@/lib/utils"
-import type {
-  Appointment,
-  AppointmentStatus,
-  PaymentStatus,
-} from "@/types/appointment"
-
-const STATUS_STYLES: Record<AppointmentStatus, string> = {
-  pending:
-    "bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300",
-  confirmed:
-    "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300",
-  cancelled: "bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-300",
-}
-
-const PAYMENT_STYLES: Record<PaymentStatus, string> = {
-  unpaid: "bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300",
-  paid: "bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300",
-}
+import type { Appointment } from "@/types/appointment"
 
 const ACTION_BUTTON =
   "inline-flex h-7 items-center justify-center rounded-md border px-3 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -49,70 +42,6 @@ const PAY_BUTTON =
 
 const TABLE_HEAD_CLASS =
   "h-11 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase"
-
-function formatPrice(price: number) {
-  return `BDT ${price.toLocaleString("en-US")}`
-}
-
-/** Turns an `YYYY-MM-DD` value into a readable date such as “19 Dec 2026”. */
-function formatAppointmentDate(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  })
-}
-
-/** Splits an ISO timestamp into a short date and time for the Requested column. */
-function formatRequestedAt(value: string) {
-  const requestedAt = new Date(value)
-
-  return {
-    date: requestedAt.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }),
-    time: requestedAt.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-  }
-}
-
-function StatusBadge({ status }: { status: AppointmentStatus }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium capitalize",
-        STATUS_STYLES[status]
-      )}
-    >
-      <span
-        className="size-1.5 shrink-0 rounded-full bg-current"
-        aria-hidden="true"
-      />
-      {status}
-    </span>
-  )
-}
-
-function PaymentBadge({ status }: { status: PaymentStatus }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium capitalize",
-        PAYMENT_STYLES[status]
-      )}
-    >
-      <span
-        className="size-1.5 shrink-0 rounded-full bg-current"
-        aria-hidden="true"
-      />
-      {status}
-    </span>
-  )
-}
 
 function ServiceCell({ appointment }: { appointment: Appointment }) {
   return (
@@ -174,21 +103,6 @@ export function MyAppointmentsView({
   appointments,
   initialError,
 }: MyAppointmentsViewProps) {
-  const counts = {
-    pending: appointments.filter(({ status }) => status === "pending").length,
-    confirmed: appointments.filter(({ status }) => status === "confirmed")
-      .length,
-    cancelled: appointments.filter(({ status }) => status === "cancelled")
-      .length,
-  }
-
-  const filters = [
-    { label: "All", count: appointments.length, active: true },
-    { label: "Pending", count: counts.pending, active: false },
-    { label: "Confirmed", count: counts.confirmed, active: false },
-    { label: "Cancelled", count: counts.cancelled, active: false },
-  ]
-
   return (
     <>
       <DashboardPageHeader
@@ -217,33 +131,7 @@ export function MyAppointmentsView({
         </div>
       ) : (
         <>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            {filters.map((filter) => (
-              <button
-                key={filter.label}
-                type="button"
-                aria-pressed={filter.active}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                  filter.active
-                    ? "border-transparent bg-foreground text-background"
-                    : "border-border bg-background text-foreground hover:bg-muted"
-                )}
-              >
-                {filter.label}
-                <span
-                  className={cn(
-                    "text-[11px]",
-                    filter.active
-                      ? "text-background/70"
-                      : "text-muted-foreground"
-                  )}
-                >
-                  {filter.count}
-                </span>
-              </button>
-            ))}
-          </div>
+          <AppointmentFilters appointments={appointments} className="mt-6" />
 
           <div className="mt-5 overflow-hidden rounded-xl border border-border/70 bg-background">
             <Table className="min-w-200">
@@ -317,7 +205,7 @@ export function MyAppointmentsView({
                           {formatPrice(appointment.price)}
                         </TableCell>
                         <TableCell className="py-3.5">
-                          <StatusBadge status={appointment.status} />
+                          <AppointmentStatusBadge status={appointment.status} />
                         </TableCell>
                         <TableCell className="py-3.5">
                           <PaymentBadge status={appointment.paymentStatus} />

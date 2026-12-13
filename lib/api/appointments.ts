@@ -34,3 +34,30 @@ export async function getAppointmentsByEmail(
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     )
 }
+
+
+//All appointment get api
+export async function getAllAppointments(): Promise<Appointment[]> {
+  let response: Response
+
+  try {
+    response = await fetch(`${API_BASE_URL}/appointments`, { cache: "no-store" })
+  } catch {
+    throw new Error(
+      "Could not reach the appointments API. Please check your connection and try again."
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error("Could not load appointments. Please try again.")
+  }
+
+  const appointments = (await response.json()) as ApiAppointment[]
+
+  return appointments
+    .map(({ _id, ...appointment }) => ({ ...appointment, id: _id }))
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+}
