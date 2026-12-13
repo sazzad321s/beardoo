@@ -25,7 +25,7 @@ export default async function ManageAppointmentsPage() {
 
   return (
     <ManageAppointmentsView
-      appointments={appointments}
+      initialAppointments={appointments}
       initialError={error}
     />
   )

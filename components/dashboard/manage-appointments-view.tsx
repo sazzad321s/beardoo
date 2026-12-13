@@ -1,3 +1,7 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
 import { Search } from "lucide-react"
 
 import {
@@ -14,6 +18,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
+import { updateAppointmentStatus } from "@/lib/action/appointments"
 import {
   formatAppointmentDate,
   formatPrice,
@@ -31,7 +37,7 @@ const VIEW_BUTTON = cn(
 )
 
 const CONFIRM_BUTTON =
-  "inline-flex h-7 items-center justify-center rounded-md bg-brand px-2.5 text-[11px] font-semibold text-brand-foreground transition-colors hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30"
+  "inline-flex h-7 items-center justify-center rounded-md bg-brand px-2.5 text-[11px] font-semibold text-brand-foreground transition-colors hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60"
 
 const CANCEL_BUTTON = cn(
   ACTION_BUTTON,
@@ -67,7 +73,15 @@ function ServiceCell({ appointment }: { appointment: Appointment }) {
   )
 }
 
-function AppointmentActions({ appointment }: { appointment: Appointment }) {
+function AppointmentActions({
+  appointment,
+  isConfirming,
+  onConfirm,
+}: {
+  appointment: Appointment
+  isConfirming: boolean
+  onConfirm: (appointment: Appointment) => void
+}) {
   const isPending = appointment.status === "pending"
 
   return (
@@ -77,13 +91,21 @@ function AppointmentActions({ appointment }: { appointment: Appointment }) {
         isPending ? "items-start" : "items-center"
       )}
     >
-      <button type="button" className={VIEW_BUTTON}>
+      <Link
+        href={`/browse-services/${appointment.serviceId}`}
+        className={VIEW_BUTTON}
+      >
         View
-      </button>
+      </Link>
       {isPending ? (
         <div className="flex flex-col gap-1.5">
-          <button type="button" className={CONFIRM_BUTTON}>
-            Confirm
+          <button
+            type="button"
+            className={CONFIRM_BUTTON}
+            onClick={() => onConfirm(appointment)}
+            disabled={isConfirming}
+          >
+            {isConfirming ? "Confirming..." : "Confirm"}
           </button>
           <button type="button" className={CANCEL_BUTTON}>
             Cancel
@@ -99,14 +121,44 @@ function AppointmentActions({ appointment }: { appointment: Appointment }) {
 }
 
 type ManageAppointmentsViewProps = {
-  appointments: Appointment[]
+  initialAppointments: Appointment[]
   initialError: string | null
 }
 
 export function ManageAppointmentsView({
-  appointments,
+  initialAppointments,
   initialError,
 }: ManageAppointmentsViewProps) {
+  const [appointments, setAppointments] =
+    React.useState<Appointment[]>(initialAppointments)
+  const [confirmingId, setConfirmingId] = React.useState<string | null>(null)
+
+  async function handleConfirm(appointment: Appointment) {
+    setConfirmingId(appointment.id)
+
+    try {
+      await updateAppointmentStatus(appointment.id, "confirmed")
+      setAppointments((current) =>
+        current.map((item) =>
+          item.id === appointment.id ? { ...item, status: "confirmed" } : item
+        )
+      )
+      toast.add({
+        type: "success",
+        title: "Appointment confirmed",
+        description: `${appointment.userName}'s ${appointment.serviceName} request is now confirmed.`,
+      })
+    } catch {
+      toast.add({
+        type: "error",
+        title: "Could not confirm appointment",
+        description: "Something went wrong. Please try again.",
+      })
+    } finally {
+      setConfirmingId(null)
+    }
+  }
+
   return (
     <>
       <DashboardPageHeader
@@ -236,7 +288,11 @@ export function ManageAppointmentsView({
                           </p>
                         </TableCell>
                         <TableCell className="py-3.5 pr-4">
-                          <AppointmentActions appointment={appointment} />
+                          <AppointmentActions
+                            appointment={appointment}
+                            isConfirming={confirmingId === appointment.id}
+                            onConfirm={handleConfirm}
+                          />
                         </TableCell>
                       </TableRow>
                     )

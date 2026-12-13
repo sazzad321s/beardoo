@@ -37,3 +37,27 @@ export async function createAppointmentRequest(
     )
   }
 }
+
+
+//update appointment status api
+export async function updateAppointmentStatus(
+  id: string,
+  status: "pending" | "confirmed" | "cancelled"
+) {
+  const response = await fetch(
+    `${API_BASE_URL}/appointments/${id}/status`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to update appointment status");
+  }
+
+  return response.json();
+}
