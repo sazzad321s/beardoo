@@ -3,7 +3,7 @@ import { Mail, MapPin, Phone } from "lucide-react"
 
 const exploreLinks = [
   { href: "/", label: "Home" },
-  { href: "/services", label: "Browse Services" },
+  { href: "/browse-services", label: "Browse Services" },
   { href: "/sign-in", label: "Sign In" },
   { href: "/sign-up", label: "Sign Up" },
 ]

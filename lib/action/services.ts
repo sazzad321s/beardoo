@@ -120,7 +120,8 @@ export async function updateService(
   return { ...service, ...payload }
 }
 
-/** Deletes a service from the Beardoo API. */
+
+//service delete api
 export async function deleteService(service: Service): Promise<void> {
   let response: Response
 

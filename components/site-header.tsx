@@ -27,7 +27,7 @@ import { cn, getInitials } from "@/lib/utils"
 
 const navLinks = [
   { href: "/", label: "Home" },
-  { href: "/services", label: "Browse Services" },
+  { href: "/browse-services", label: "Browse Services" },
 ]
 
 export function SiteHeader() {

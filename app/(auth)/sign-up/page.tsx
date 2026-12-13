@@ -1,7 +1,9 @@
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
 import { AuthShell } from "@/components/auth-shell"
 import { SignUpForm } from "@/components/sign-up-form"
+import { getServerSession } from "@/lib/session"
 
 import signUpImage from "@/public/sign-up-side.avif"
 
@@ -11,7 +13,11 @@ export const metadata: Metadata = {
     "Create a free Beardoo customer account to request appointments, follow their status and pay securely.",
 }
 
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  const session = await getServerSession()
+
+  if (session?.user) redirect("/")
+
   return (
     <AuthShell
       image={signUpImage}

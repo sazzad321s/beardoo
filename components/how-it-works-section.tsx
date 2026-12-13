@@ -88,7 +88,7 @@ export function HowItWorksSection() {
                 Sign up free
               </Link>
               <Link
-                href="/services"
+                href="/browse-services"
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "h-11 rounded-lg border-transparent bg-white px-6 text-sm font-semibold text-neutral-900 shadow-sm hover:bg-white/90 hover:text-neutral-900"

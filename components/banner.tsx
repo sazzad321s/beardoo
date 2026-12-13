@@ -45,7 +45,7 @@ export function Banner() {
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Link
-            href="/services"
+            href="/browse-services"
             className={cn(
               buttonVariants({ size: "lg" }),
               "h-11 rounded-lg bg-brand px-6 text-sm font-semibold text-brand-foreground shadow-sm hover:bg-brand/90 focus-visible:ring-brand/40"

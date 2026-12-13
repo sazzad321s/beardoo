@@ -138,7 +138,7 @@ export function ServiceFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[520px]">
+      <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-130">
         <div className="px-5 pt-5">
           <DialogTitle className="font-display text-xl font-semibold tracking-tight">
             {isEditing ? "Update service" : "Add new service"}
