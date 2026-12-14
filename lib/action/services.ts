@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/api/config"
+import { uploadImage } from "@/lib/upload-image"
 import type { NewServiceInput, Service } from "@/types/service"
 
 type CreateServiceResponse = {
@@ -6,36 +7,9 @@ type CreateServiceResponse = {
   insertedId?: string
 }
 
-/** Uploads the local file to ImgBB through our server route and returns its URL. */
-async function uploadServiceImage(file: File) {
-  const formData = new FormData()
-  formData.append("file", file)
-
-  let response: Response
-
-  try {
-    response = await fetch("/api/upload", {
-      method: "POST",
-      body: formData,
-    })
-  } catch {
-    throw new Error(
-      "Image upload failed. Please check your connection and try again."
-    )
-  }
-
-  const result = (await response.json()) as { url?: string; error?: string }
-
-  if (!response.ok || !result.url) {
-    throw new Error(result.error ?? "Image upload failed. Please try again.")
-  }
-
-  return result.url
-}
-
 /** Creates a service through the Beardoo API and returns it in table shape. */
 export async function createService(input: NewServiceInput): Promise<Service> {
-  const image = input.image ? await uploadServiceImage(input.image) : null
+  const image = input.image ? await uploadImage(input.image) : null
   const createdAt = new Date().toISOString()
 
   const payload = {
@@ -84,7 +58,7 @@ export async function updateService(
 ): Promise<Service> {
   // Keep the current image unless the user picked a new file.
   const image = input.image
-    ? await uploadServiceImage(input.image)
+    ? await uploadImage(input.image)
     : service.image
 
   const payload = {

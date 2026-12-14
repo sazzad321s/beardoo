@@ -26,21 +26,34 @@ export async function updateUserBlockStatus(
   }
 }
 
+export type UpdateUserInput = {
+  name: string
+  image: string
+  phone: string
+}
 
-
+/** Updates the editable profile fields for a user. */
 export async function updateUser(
   id: string,
-  data: { name: string; image: string; phone: string }
-) {
-  const res = await fetch(`${API_BASE_URL}/users/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-  });
+  data: UpdateUserInput
+): Promise<void> {
+  let response: Response
 
-  if (!res.ok) throw new Error("Failed to update user");
+  try {
+    response = await fetch(`${API_BASE_URL}/users/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    })
+  } catch {
+    throw new Error(
+      "Could not reach the users API. Please check your connection and try again."
+    )
+  }
 
-  return res.json();
+  if (!response.ok) {
+    throw new Error("Could not update your profile. Please try again.")
+  }
 }
