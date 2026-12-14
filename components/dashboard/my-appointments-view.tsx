@@ -77,6 +77,10 @@ function getPaymentHref(appointment: Appointment) {
 }
 
 function AppointmentActions({ appointment }: { appointment: Appointment }) {
+  const canPay =
+    appointment.status === "confirmed" &&
+    appointment.paymentStatus === "unpaid"
+
   return (
     <div className="flex items-center justify-end gap-2">
       <Link
@@ -85,7 +89,7 @@ function AppointmentActions({ appointment }: { appointment: Appointment }) {
       >
         View
       </Link>
-      {appointment.status === "confirmed" ? (
+      {canPay ? (
         <Link href={getPaymentHref(appointment)} className={PAY_BUTTON}>
           Pay now
         </Link>

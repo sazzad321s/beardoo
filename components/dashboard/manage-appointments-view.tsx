@@ -83,6 +83,7 @@ function AppointmentActions({
   onConfirm: (appointment: Appointment) => void
 }) {
   const isPending = appointment.status === "pending"
+  const canCancel = appointment.paymentStatus !== "paid"
 
   return (
     <div
@@ -107,11 +108,13 @@ function AppointmentActions({
           >
             {isConfirming ? "Confirming..." : "Confirm"}
           </button>
-          <button type="button" className={CANCEL_BUTTON}>
-            Cancel
-          </button>
+          {canCancel ? (
+            <button type="button" className={CANCEL_BUTTON}>
+              Cancel
+            </button>
+          ) : null}
         </div>
-      ) : appointment.status === "confirmed" ? (
+      ) : appointment.status === "confirmed" && canCancel ? (
         <button type="button" className={CANCEL_BUTTON}>
           Cancel
         </button>
