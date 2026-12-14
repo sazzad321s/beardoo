@@ -10,7 +10,10 @@ export default async function Success({ searchParams }: { searchParams: Promise<
 
   const {
     status,
-    customer_details
+    customer_email,
+    metadata,
+    payment_intent,
+    payment_status,
   } = await stripe.checkout.sessions.retrieve(session_id, {
     expand: ['line_items', 'payment_intent']
   })
@@ -24,7 +27,7 @@ export default async function Success({ searchParams }: { searchParams: Promise<
       <section id="success">
         <p>
           We appreciate your business! A confirmation email will be sent to{' '}
-          {customer_details?.email}. If you have any questions, please email{' '}
+          {customer_email}
           <a href="mailto:orders@example.com">orders@example.com</a>.
         </p>
       </section>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 import {
   CalendarDays,
   Check,
@@ -12,10 +13,12 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { getAppointmentById } from "@/lib/api/appointments"
 import {
   formatAppointmentDate,
   formatPrice,
 } from "@/lib/appointment-format"
+import { getServerSession } from "@/lib/session"
 
 export const metadata: Metadata = {
   title: "Payment — Beardoo",
@@ -33,30 +36,6 @@ function readParam(
 ) {
   const value = params[key]
   return Array.isArray(value) ? value[0] : value
-}
-
-const ALLOWED_IMAGE_HOSTS = new Set([
-  "i.ibb.co",
-  "lh3.googleusercontent.com",
-])
-
-/** Only lets images from hosts configured in `next.config.ts` through. */
-function readImageParam(
-  params: Record<string, string | string[] | undefined>
-) {
-  const value = readParam(params, "image")
-
-  if (!value) return undefined
-
-  try {
-    const url = new URL(value)
-    const isAllowed =
-      url.protocol === "https:" && ALLOWED_IMAGE_HOSTS.has(url.hostname)
-
-    return isAllowed ? url.toString() : undefined
-  } catch {
-    return undefined
-  }
 }
 
 function Breadcrumbs() {
@@ -90,7 +69,13 @@ const CHECKOUT_POINTS = [
   "Your appointment stays booked while you pay",
 ]
 
-function StripeCheckoutPanel({ price }: { price: number }) {
+function StripeCheckoutPanel({
+  price,
+  appointmentId,
+}: {
+  price: number
+  appointmentId: string
+}) {
   return (
     <div className="rounded-xl border border-border/70 bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
@@ -140,6 +125,7 @@ function StripeCheckoutPanel({ price }: { price: number }) {
       </ul>
 
       <form action="/api/checkout_sessions" method="POST" className="mt-5">
+        <input type="hidden" name="appointmentId" value={appointmentId} />
         <Button
           type="submit"
           className="h-11 w-full rounded-lg bg-brand px-4 text-sm font-semibold text-brand-foreground hover:bg-brand/90"
@@ -289,20 +275,25 @@ export default async function ServicePaymentPage({
   searchParams,
 }: PaymentPageProps) {
   const params = await searchParams
-
-  const serviceName = readParam(params, "service")
-  const category = readParam(params, "category") ?? "Beardoo service"
-  const image = readImageParam(params)
-  const appointmentDate = readParam(params, "date")
-  const appointmentTime = readParam(params, "time")
+  const session = await getServerSession()
+  const appointmentId = readParam(params, "id")
   const canceled = readParam(params, "canceled")
 
-  const rawPrice = Number(readParam(params, "price"))
-  const rawDuration = Number(readParam(params, "duration"))
+  if (!session?.user || !appointmentId) {
+    redirect("/")
+  }
 
-  const price = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : 0
-  const duration =
-    Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : 0
+  const appointment = await getAppointmentById(appointmentId).catch(() => null)
+
+  if (
+    !appointment ||
+    appointment.userEmail !== session.user.email ||
+    appointment.status !== "confirmed" ||
+    appointment.paymentStatus !== "unpaid" ||
+    appointment.price <= 0
+  ) {
+    redirect("/")
+  }
 
   return (
     <section className="bg-muted/20 py-8 sm:py-12">
@@ -341,39 +332,21 @@ export default async function ServicePaymentPage({
           </div>
         ) : null}
 
-        {serviceName && appointmentDate && appointmentTime && price > 0 ? (
-          <div className="mt-7 grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
-            <StripeCheckoutPanel price={price} />
-            <OrderSummary
-              serviceName={serviceName}
-              category={category}
-              image={image}
-              appointmentDate={appointmentDate}
-              appointmentTime={appointmentTime}
-              duration={duration}
-              price={price}
-            />
-          </div>
-        ) : (
-          <div className="mt-8 rounded-xl border border-border/70 bg-card p-8 text-center sm:p-12">
-            <span className="mx-auto grid size-12 place-items-center rounded-full bg-brand-soft text-brand">
-              <CreditCard className="size-5" aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 font-display text-2xl font-semibold tracking-tight">
-              No appointment selected
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-              Choose a confirmed appointment from My appointments, then select
-              Pay now to continue to checkout.
-            </p>
-            <Link
-              href="/dashboard/customer/my-appointments"
-              className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-foreground transition-colors hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30"
-            >
-              Go to my appointments
-            </Link>
-          </div>
-        )}
+        <div className="mt-7 grid gap-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
+          <StripeCheckoutPanel
+            price={appointment.price}
+            appointmentId={appointment.id}
+          />
+          <OrderSummary
+            serviceName={appointment.serviceName}
+            category={appointment.category}
+            image={appointment.serviceImage || undefined}
+            appointmentDate={appointment.appointmentDate}
+            appointmentTime={appointment.appointmentTime}
+            duration={appointment.durationMinutes}
+            price={appointment.price}
+          />
+        </div>
       </div>
     </section>
   )

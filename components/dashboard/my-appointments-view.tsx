@@ -73,20 +73,7 @@ function ServiceCell({ appointment }: { appointment: Appointment }) {
 }
 
 function getPaymentHref(appointment: Appointment) {
-  const params = new URLSearchParams({
-    service: appointment.serviceName,
-    category: appointment.category,
-    price: String(appointment.price),
-    duration: String(appointment.durationMinutes),
-    date: appointment.appointmentDate,
-    time: appointment.appointmentTime,
-  })
-
-  if (appointment.serviceImage) {
-    params.set("image", appointment.serviceImage)
-  }
-
-  return `/payment?${params.toString()}`
+  return `/payment?id=${encodeURIComponent(appointment.id)}`
 }
 
 function AppointmentActions({ appointment }: { appointment: Appointment }) {

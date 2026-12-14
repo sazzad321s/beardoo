@@ -62,15 +62,26 @@ export async function getAllAppointments(): Promise<Appointment[]> {
     )
 }
 
-//appointments id
-export async function getAppointmentById(id: string) {
-  const response = await fetch(`${API_BASE_URL}/appointmentsid/${id}`, {
-    cache: "no-store",
-  });
+/** Fetches a single appointment request by its id. */
+export async function getAppointmentById(id: string): Promise<Appointment> {
+  let response: Response
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch appointment");
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/appointmentsid/${encodeURIComponent(id)}`,
+      { cache: "no-store" }
+    )
+  } catch {
+    throw new Error(
+      "Could not reach the appointments API. Please check your connection and try again."
+    )
   }
 
-  return response.json();
+  if (!response.ok) {
+    throw new Error("Could not load the appointment.")
+  }
+
+  const { _id, ...appointment } = (await response.json()) as ApiAppointment
+
+  return { ...appointment, id: _id }
 }
