@@ -72,6 +72,23 @@ function ServiceCell({ appointment }: { appointment: Appointment }) {
   )
 }
 
+function getPaymentHref(appointment: Appointment) {
+  const params = new URLSearchParams({
+    service: appointment.serviceName,
+    category: appointment.category,
+    price: String(appointment.price),
+    duration: String(appointment.durationMinutes),
+    date: appointment.appointmentDate,
+    time: appointment.appointmentTime,
+  })
+
+  if (appointment.serviceImage) {
+    params.set("image", appointment.serviceImage)
+  }
+
+  return `/payment?${params.toString()}`
+}
+
 function AppointmentActions({ appointment }: { appointment: Appointment }) {
   return (
     <div className="flex items-center justify-end gap-2">
@@ -82,9 +99,9 @@ function AppointmentActions({ appointment }: { appointment: Appointment }) {
         View
       </Link>
       {appointment.status === "confirmed" ? (
-        <button type="button" className={PAY_BUTTON}>
+        <Link href={getPaymentHref(appointment)} className={PAY_BUTTON}>
           Pay now
-        </button>
+        </Link>
       ) : appointment.status === "pending" ? (
         <button type="button" className={CANCEL_BUTTON}>
           Cancel

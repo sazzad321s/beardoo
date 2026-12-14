@@ -61,3 +61,16 @@ export async function getAllAppointments(): Promise<Appointment[]> {
         new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     )
 }
+
+//appointments id
+export async function getAppointmentById(id: string) {
+  const response = await fetch(`${API_BASE_URL}/appointmentsid/${id}`, {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch appointment");
+  }
+
+  return response.json();
+}
