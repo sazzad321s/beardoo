@@ -17,5 +17,9 @@ export async function requireUser() {
     redirect("/sign-in")
   }
 
+  if (session.user.isBlocked) {
+    redirect("/sign-in?blocked=1")
+  }
+
   return session
 }

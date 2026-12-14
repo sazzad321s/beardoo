@@ -12,39 +12,41 @@ import { useRouter } from "next/navigation"
 
 
 
-export function SignInForm() {
+export function SignInForm({ notice }: { notice?: string }) {
   const [showPassword, setShowPassword] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
   const router = useRouter()
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setError(null)
     const formData = new FormData(event.currentTarget)
-    const data = Object.fromEntries(formData.entries())
-    console.log("sign-in", data)
 
-    const {data: signInData, error} = await authClient.signIn.email({
-      email: data.email as string,
-      password: data.password as string,
+    const { error } = await authClient.signIn.email({
+      email: formData.get("email") as string,
+      password: formData.get("password") as string,
       rememberMe: true,
       callbackURL: "/",
     })
+
     if (error) {
-      console.error("Sign-in error:", error)
+      setError(error.message ?? "Could not sign in. Please try again.")
+      return
     }
-    if (signInData) {
-      console.log("Sign-in successful:", signInData)
-      router.push("/")
-    }
+
+    router.push("/")
   }
 
   const handleGoogleSignIn = async () => {
-      const {error} = await authClient.signIn.social({
-            provider: "google",
-            callbackURL: "/"
-        })
-       if (error) {
-        console.log("Google sign-in error:", error)
-       }
+    setError(null)
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: "/",
+    })
+
+    if (error) {
+      setError(error.message ?? "Could not sign in. Please try again.")
+    }
   }
 
   return (
@@ -55,6 +57,15 @@ export function SignInForm() {
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         Use the email and password you registered with.
       </p>
+
+      {error || notice ? (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+        >
+          {error ?? notice}
+        </p>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-3">
         <div className="space-y-1.5">

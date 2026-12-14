@@ -41,6 +41,15 @@ export function SiteHeader() {
   const dashboardHref = getDashboardPath(role)
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? "Account"
 
+  React.useEffect(() => {
+    if (!session?.user.isBlocked) return
+
+    void authClient.signOut().then(() => {
+      router.replace("/sign-in?blocked=1")
+      router.refresh()
+    })
+  }, [session?.user.isBlocked, router])
+
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href)
 

@@ -12,6 +12,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
+import { updateUserBlockStatus } from "@/lib/action/users"
 import { cn, getInitials } from "@/lib/utils"
 import type { User } from "@/types/user"
 
@@ -64,30 +66,53 @@ function CustomerCell({ user }: { user: User }) {
   )
 }
 
-function AccountAction({ isBlocked }: { isBlocked: boolean }) {
+function AccountAction({
+  user,
+  isUpdating,
+  onToggle,
+}: {
+  user: User
+  isUpdating: boolean
+  onToggle: (user: User) => void
+}) {
   return (
     <div className="flex justify-end">
       <button
         type="button"
+        onClick={() => onToggle(user)}
+        disabled={isUpdating}
         className={cn(
           ACTION_BUTTON,
-          isBlocked
+          "disabled:cursor-not-allowed disabled:opacity-60",
+          user.isBlocked
             ? "border-border hover:bg-muted"
             : "border-destructive/30 text-destructive hover:bg-destructive/10"
         )}
       >
-        {isBlocked ? (
+        {user.isBlocked ? (
           <CircleCheck className="size-3.5" aria-hidden="true" />
         ) : (
           <Ban className="size-3.5" aria-hidden="true" />
         )}
-        {isBlocked ? "Unblock" : "Block"}
+        {isUpdating
+          ? "Saving..."
+          : user.isBlocked
+            ? "Unblock"
+            : "Block"}
       </button>
     </div>
   )
 }
 
-function UserTable({ users }: { users: User[] }) {
+function UserTable({
+  users,
+  updatingId,
+  onToggle,
+}: {
+  users: User[]
+  updatingId: string | null
+  onToggle: (user: User) => void
+}) {
   return (
     <div className="mt-5 overflow-hidden rounded-xl border border-border/70 bg-background">
       <Table className="min-w-175">
@@ -137,7 +162,11 @@ function UserTable({ users }: { users: User[] }) {
                   <AccountBadge isBlocked={user.isBlocked} />
                 </TableCell>
                 <TableCell className="py-3.5 pr-4">
-                  <AccountAction isBlocked={user.isBlocked} />
+                  <AccountAction
+                    user={user}
+                    isUpdating={updatingId === user.id}
+                    onToggle={onToggle}
+                  />
                 </TableCell>
               </TableRow>
             ))
@@ -149,11 +178,16 @@ function UserTable({ users }: { users: User[] }) {
 }
 
 type ManageUsersViewProps = {
-  users: User[]
+  initialUsers: User[]
   error: string | null
 }
 
-export function ManageUsersView({ users, error }: ManageUsersViewProps) {
+export function ManageUsersView({
+  initialUsers,
+  error,
+}: ManageUsersViewProps) {
+  const [users, setUsers] = React.useState<User[]>(initialUsers)
+  const [updatingId, setUpdatingId] = React.useState<string | null>(null)
   const [query, setQuery] = React.useState("")
   const search = query.trim().toLowerCase()
 
@@ -164,6 +198,35 @@ export function ManageUsersView({ users, error }: ManageUsersViewProps) {
           user.email.toLowerCase().includes(search)
       )
     : users
+
+  async function handleToggleBlock(user: User) {
+    const isBlocked = !user.isBlocked
+    setUpdatingId(user.id)
+
+    try {
+      await updateUserBlockStatus(user.id, isBlocked)
+      setUsers((current) =>
+        current.map((item) =>
+          item.id === user.id ? { ...item, isBlocked } : item
+        )
+      )
+      toast.add({
+        type: "success",
+        title: isBlocked ? "Customer blocked" : "Customer unblocked",
+        description: isBlocked
+          ? `${user.name} can no longer sign in.`
+          : `${user.name} can sign in again.`,
+      })
+    } catch {
+      toast.add({
+        type: "error",
+        title: "Could not update customer",
+        description: "Something went wrong. Please try again.",
+      })
+    } finally {
+      setUpdatingId(null)
+    }
+  }
 
   return (
     <>
@@ -205,7 +268,11 @@ export function ManageUsersView({ users, error }: ManageUsersViewProps) {
             </p>
           </div>
 
-          <UserTable users={filteredUsers} />
+          <UserTable
+            users={filteredUsers}
+            updatingId={updatingId}
+            onToggle={handleToggleBlock}
+          />
         </>
       )}
     </>

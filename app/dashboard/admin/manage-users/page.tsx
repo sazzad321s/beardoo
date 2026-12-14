@@ -24,5 +24,5 @@ export default async function ManageUsersPage() {
         : "Could not load users. Please try again."
   }
 
-  return <ManageUsersView users={customers} error={error} />
+  return <ManageUsersView initialUsers={customers} error={error} />
 }
