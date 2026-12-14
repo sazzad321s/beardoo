@@ -4,8 +4,10 @@ import { headers } from "next/headers"
 import { getAppointmentById } from "@/lib/api/appointments"
 import { auth } from "@/lib/auth"
 import { stripe } from "@/lib/stripe"
+import { getUserSession } from "@/lib/server"
 
 export async function POST(request: Request) {
+  const userSession = await getUserSession()
   const headersList = await headers()
   const origin = headersList.get("origin") ?? new URL(request.url).origin
 
@@ -18,7 +20,9 @@ export async function POST(request: Request) {
       return NextResponse.redirect(`${origin}/`, 303)
     }
 
-    const appointment = await getAppointmentById(appointmentId).catch(() => null)
+    const appointment = await getAppointmentById(appointmentId).catch(
+      () => null
+    )
 
     if (
       !appointment ||
@@ -44,6 +48,12 @@ export async function POST(request: Request) {
         },
       ],
       mode: "payment",
+      customer_email: userSession?.user?.email,
+      metadata: {
+        userId: userSession?.user?.id as string,
+        appointmentId: appointmentId as string,
+      },
+
       success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
       // Provide a name (for example, hosted_web_0001) to label this Checkout integration and measure its conversion independently
       integration_identifier: "Beardoo_Checkout001",

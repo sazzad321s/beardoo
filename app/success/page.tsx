@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
 import { stripe } from '@/lib/stripe'
+import { verifyCheckoutPayment } from '@/lib/action/transactions'
 
 export default async function Success({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
   const { session_id } = await searchParams
@@ -22,7 +23,9 @@ export default async function Success({ searchParams }: { searchParams: Promise<
     return redirect('/')
   }
 
-  if (status === 'complete') {
+  if (status === 'complete' && payment_status === 'paid') {
+    const result = await verifyCheckoutPayment(session_id)
+    console.log('Payment verification result:', result)
     return (
       <section id="success">
         <p>
