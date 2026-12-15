@@ -75,3 +75,14 @@ export async function updateAppointmentStatus(
 
   return response.json();
 }
+
+
+export async function cancelAppointment(id: string) {
+  const res = await fetch(`${API_BASE_URL}/appointments/${id}/cancel`, {
+    method: "PATCH",
+  });
+
+  if (!res.ok) throw new Error("Failed to cancel appointment");
+
+  return res.json();
+}

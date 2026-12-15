@@ -19,7 +19,10 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
-import { updateAppointmentStatus } from "@/lib/action/appointments"
+import {
+  cancelAppointment,
+  updateAppointmentStatus,
+} from "@/lib/action/appointments"
 import {
   formatAppointmentDate,
   formatPrice,
@@ -76,11 +79,15 @@ function ServiceCell({ appointment }: { appointment: Appointment }) {
 function AppointmentActions({
   appointment,
   isConfirming,
+  isCancelling,
   onConfirm,
+  onCancel,
 }: {
   appointment: Appointment
   isConfirming: boolean
+  isCancelling: boolean
   onConfirm: (appointment: Appointment) => void
+  onCancel: (appointment: Appointment) => void
 }) {
   const isPending = appointment.status === "pending"
   const canCancel = appointment.paymentStatus !== "paid"
@@ -109,14 +116,24 @@ function AppointmentActions({
             {isConfirming ? "Confirming..." : "Confirm"}
           </button>
           {canCancel ? (
-            <button type="button" className={CANCEL_BUTTON}>
-              Cancel
+            <button
+              type="button"
+              className={CANCEL_BUTTON}
+              onClick={() => onCancel(appointment)}
+              disabled={isCancelling}
+            >
+              {isCancelling ? "Cancelling..." : "Cancel"}
             </button>
           ) : null}
         </div>
       ) : appointment.status === "confirmed" && canCancel ? (
-        <button type="button" className={CANCEL_BUTTON}>
-          Cancel
+        <button
+          type="button"
+          className={CANCEL_BUTTON}
+          onClick={() => onCancel(appointment)}
+          disabled={isCancelling}
+        >
+          {isCancelling ? "Cancelling..." : "Cancel"}
         </button>
       ) : null}
     </div>
@@ -135,6 +152,7 @@ export function ManageAppointmentsView({
   const [appointments, setAppointments] =
     React.useState<Appointment[]>(initialAppointments)
   const [confirmingId, setConfirmingId] = React.useState<string | null>(null)
+  const [cancellingId, setCancellingId] = React.useState<string | null>(null)
 
   async function handleConfirm(appointment: Appointment) {
     setConfirmingId(appointment.id)
@@ -159,6 +177,32 @@ export function ManageAppointmentsView({
       })
     } finally {
       setConfirmingId(null)
+    }
+  }
+
+  async function handleCancel(appointment: Appointment) {
+    setCancellingId(appointment.id)
+
+    try {
+      await cancelAppointment(appointment.id)
+      setAppointments((current) =>
+        current.map((item) =>
+          item.id === appointment.id ? { ...item, status: "cancelled" } : item
+        )
+      )
+      toast.add({
+        type: "success",
+        title: "Appointment cancelled",
+        description: `${appointment.userName}'s ${appointment.serviceName} request is now cancelled.`,
+      })
+    } catch {
+      toast.add({
+        type: "error",
+        title: "Could not cancel appointment",
+        description: "Something went wrong. Please try again.",
+      })
+    } finally {
+      setCancellingId(null)
     }
   }
 
@@ -294,7 +338,9 @@ export function ManageAppointmentsView({
                           <AppointmentActions
                             appointment={appointment}
                             isConfirming={confirmingId === appointment.id}
+                            isCancelling={cancellingId === appointment.id}
                             onConfirm={handleConfirm}
+                            onCancel={handleCancel}
                           />
                         </TableCell>
                       </TableRow>
