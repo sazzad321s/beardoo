@@ -42,3 +42,15 @@ export async function getUsers(): Promise<User[]> {
     joinedAt: user.createdAt,
   }))
 }
+
+
+export async function getTotalUsers(): Promise<number> {
+  const res = await fetch(`${API_BASE_URL}/users/count`, {
+    cache: "no-store",
+  });
+
+  if (!res.ok) throw new Error("Failed to fetch total users");
+
+  const data = await res.json();
+  return data.totalUsers;
+}
