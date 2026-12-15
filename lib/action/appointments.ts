@@ -86,3 +86,14 @@ export async function cancelAppointment(id: string) {
 
   return res.json();
 }
+
+
+export async function deleteAppointment(id: string) {
+  const res = await fetch(`${API_BASE_URL}/appointments/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!res.ok) throw new Error("Failed to delete appointment");
+
+  return res.json();
+}

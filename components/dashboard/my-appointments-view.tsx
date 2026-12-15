@@ -1,3 +1,6 @@
+"use client"
+
+import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { Scissors } from "lucide-react"
@@ -7,6 +10,7 @@ import {
   PaymentBadge,
 } from "@/components/dashboard/appointment-badges"
 import { AppointmentFilters } from "@/components/dashboard/appointment-filters"
+import { CancelAppointmentDialog } from "@/components/dashboard/cancel-appointment-dialog"
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header"
 import {
   Table,
@@ -16,6 +20,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { toast } from "@/components/ui/toast"
+import { deleteAppointment } from "@/lib/action/appointments"
 import {
   formatAppointmentDate,
   formatPrice,
@@ -76,7 +82,13 @@ function getPaymentHref(appointment: Appointment) {
   return `/payment?id=${encodeURIComponent(appointment.id)}`
 }
 
-function AppointmentActions({ appointment }: { appointment: Appointment }) {
+function AppointmentActions({
+  appointment,
+  onCancel,
+}: {
+  appointment: Appointment
+  onCancel: (appointment: Appointment) => void
+}) {
   const canPay =
     appointment.status === "confirmed" &&
     appointment.paymentStatus === "unpaid"
@@ -94,7 +106,11 @@ function AppointmentActions({ appointment }: { appointment: Appointment }) {
           Pay now
         </Link>
       ) : appointment.status === "pending" ? (
-        <button type="button" className={CANCEL_BUTTON}>
+        <button
+          type="button"
+          className={CANCEL_BUTTON}
+          onClick={() => onCancel(appointment)}
+        >
           Cancel
         </button>
       ) : null}
@@ -108,9 +124,27 @@ type MyAppointmentsViewProps = {
 }
 
 export function MyAppointmentsView({
-  appointments,
+  appointments: initialAppointments,
   initialError,
 }: MyAppointmentsViewProps) {
+  const [appointments, setAppointments] =
+    React.useState<Appointment[]>(initialAppointments)
+  const [appointmentToCancel, setAppointmentToCancel] =
+    React.useState<Appointment | null>(null)
+
+  async function handleCancel(appointment: Appointment) {
+    await deleteAppointment(appointment.id)
+    setAppointments((current) =>
+      current.filter((item) => item.id !== appointment.id)
+    )
+    setAppointmentToCancel(null)
+    toast.add({
+      type: "success",
+      title: "Appointment cancelled",
+      description: `Your ${appointment.serviceName} request has been removed.`,
+    })
+  }
+
   return (
     <>
       <DashboardPageHeader
@@ -228,7 +262,10 @@ export function MyAppointmentsView({
                         </TableCell>
                         <TableCell className="py-3.5 pr-4 text-right">
                           <div className="flex justify-end">
-                            <AppointmentActions appointment={appointment} />
+                            <AppointmentActions
+                              appointment={appointment}
+                              onCancel={setAppointmentToCancel}
+                            />
                           </div>
                         </TableCell>
                       </TableRow>
@@ -245,6 +282,16 @@ export function MyAppointmentsView({
           </p>
         </>
       )}
+
+      {appointmentToCancel ? (
+        <CancelAppointmentDialog
+          appointment={appointmentToCancel}
+          onOpenChange={(open) => {
+            if (!open) setAppointmentToCancel(null)
+          }}
+          onConfirm={handleCancel}
+        />
+      ) : null}
     </>
   )
 }
