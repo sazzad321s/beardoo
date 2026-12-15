@@ -22,7 +22,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { authClient, useSession } from "@/lib/auth-client"
-import { getDashboardPath, normalizeRole } from "@/lib/roles"
+import {
+  getDashboardPath,
+  getProfilePath,
+  normalizeRole,
+} from "@/lib/roles"
 import { cn, getInitials } from "@/lib/utils"
 
 const navLinks = [
@@ -39,6 +43,7 @@ export function SiteHeader() {
   const user = session?.user
   const role = normalizeRole(user?.role)
   const dashboardHref = getDashboardPath(role)
+  const profileHref = getProfilePath(role)
   const firstName = user?.name?.trim().split(/\s+/)[0] ?? "Account"
 
   React.useEffect(() => {
@@ -165,7 +170,7 @@ export function SiteHeader() {
                   Dashboard
                 </DropdownMenuItem>
                 <DropdownMenuItem
-                  render={<Link href="/profile" />}
+                  render={<Link href={profileHref} />}
                   className="gap-2.5 rounded-lg px-2.5 py-2.5 text-[15px] focus:bg-brand-soft! focus:text-brand! dark:focus:bg-brand/15! dark:focus:text-[#f4b8cb]!"
                 >
                   <User
@@ -256,7 +261,7 @@ export function SiteHeader() {
                   Dashboard
                 </Link>
                 <Link
-                  href="/profile"
+                  href={profileHref}
                   onClick={() => setMenuOpen(false)}
                   className="rounded-lg px-3 py-2.5 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >

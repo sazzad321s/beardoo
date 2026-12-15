@@ -16,7 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch"
 import {
   Table,
   TableBody,
@@ -26,7 +25,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { toast } from "@/components/ui/toast"
-import { cn } from "@/lib/utils"
 import { getServices } from "@/lib/api/services"
 import { createService, deleteService, updateService } from "@/lib/action/services"
 import type { NewServiceInput, Service, ServiceStatus } from "@/types/service"
@@ -70,19 +68,6 @@ export function ManageServicesView({
 
     return matchesQuery && matchesStatus
   })
-
-  function toggleStatus(id: string) {
-    setServices((current) =>
-      current.map((service) =>
-        service.id === id
-          ? {
-              ...service,
-              status: service.status === "active" ? "inactive" : "active",
-            }
-          : service
-      )
-    )
-  }
 
   async function handleDeleteService(service: Service) {
     await deleteService(service)
@@ -330,26 +315,19 @@ export function ManageServicesView({
                     </TableCell>
 
                     <TableCell>
-                      <div className="flex items-center gap-2.5">
-                        <Switch
-                          checked={isActive}
-                          onCheckedChange={() => toggleStatus(service.id)}
-                          aria-label={`Set ${service.name} ${
-                            isActive ? "inactive" : "active"
-                          }`}
-                          className="data-checked:bg-emerald-600 dark:data-checked:bg-emerald-500"
-                        />
+                      <span
+                        className={
+                          isActive
+                            ? "inline-flex items-center gap-1.5 rounded-md bg-emerald-100 px-2 py-1 text-[11px] font-medium text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300"
+                            : "inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-[11px] font-medium text-muted-foreground"
+                        }
+                      >
                         <span
-                          className={cn(
-                            "text-[13px]",
-                            isActive
-                              ? "text-foreground"
-                              : "text-muted-foreground"
-                          )}
-                        >
-                          {isActive ? "Active" : "Inactive"}
-                        </span>
-                      </div>
+                          className="size-1.5 shrink-0 rounded-full bg-current"
+                          aria-hidden="true"
+                        />
+                        {isActive ? "Active" : "Inactive"}
+                      </span>
                     </TableCell>
 
                     <TableCell className="pr-4">

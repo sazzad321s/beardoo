@@ -12,3 +12,9 @@ export function normalizeRole(role: unknown): UserRole {
 export function getDashboardPath(role: UserRole) {
   return role === "admin" ? "/dashboard/admin" : "/dashboard/customer"
 }
+
+export function getProfilePath(role: UserRole) {
+  return role === "admin"
+    ? "/dashboard/admin/profile"
+    : "/dashboard/customer/profile"
+}
