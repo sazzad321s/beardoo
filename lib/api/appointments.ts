@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "@/lib/api/config"
-import type { Appointment } from "@/types/appointment"
+import type { Appointment, AppointmentStats } from "@/types/appointment"
 
 /** An appointment document exactly as the API returns it (MongoDB uses `_id`). */
 type ApiAppointment = Omit<Appointment, "id"> & { _id: string }
@@ -84,4 +84,34 @@ export async function getAppointmentById(id: string): Promise<Appointment> {
   const { _id, ...appointment } = (await response.json()) as ApiAppointment
 
   return { ...appointment, id: _id }
+}
+
+
+export async function getBookedSlots(
+  appointmentDate: string,
+  serviceId: string
+): Promise<string[]> {
+  const res = await fetch(
+    `${API_BASE_URL}/appointments/booked-slots?appointmentDate=${appointmentDate}&serviceId=${serviceId}`,
+    { cache: "no-store" }
+  );
+
+  if (!res.ok) throw new Error("Failed to fetch booked slots");
+
+  return res.json();
+}
+
+
+
+export async function getAppointmentStats(
+  userId: string
+): Promise<AppointmentStats> {
+  const res = await fetch(
+    `${API_BASE_URL}/appointments/stats/${userId}`,
+    { cache: "no-store" }
+  );
+
+  if (!res.ok) throw new Error("Failed to fetch appointment stats");
+
+  return res.json();
 }

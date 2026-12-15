@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import { createAppointmentRequest } from "@/lib/action/appointments"
+import { getBookedSlots } from "@/lib/api/appointments"
 import { cn } from "@/lib/utils"
 import type { AppointmentCustomer } from "@/types/appointment"
 import type { Service } from "@/types/service"
@@ -121,9 +122,37 @@ function AppointmentRequest({
   const router = useRouter()
   const [appointmentDate, setAppointmentDate] = React.useState("")
   const [appointmentTime, setAppointmentTime] = React.useState("")
+  const [bookedSlots, setBookedSlots] = React.useState<string[]>([])
+  const [isLoadingSlots, setIsLoadingSlots] = React.useState(false)
   const [message, setMessage] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+
+  // Load the slots that are already taken for the chosen date and service.
+  React.useEffect(() => {
+    if (!appointmentDate) return
+
+    let ignore = false
+
+    getBookedSlots(appointmentDate, service.id)
+      .then((slots) => {
+        if (ignore) return
+        setBookedSlots(slots)
+        setAppointmentTime((current) =>
+          slots.includes(current) ? "" : current
+        )
+      })
+      .catch(() => {
+        if (!ignore) setBookedSlots([])
+      })
+      .finally(() => {
+        if (!ignore) setIsLoadingSlots(false)
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [appointmentDate, service.id])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -184,6 +213,12 @@ function AppointmentRequest({
     }
   }
 
+  const slotHint = isLoadingSlots
+    ? "Checking availability…"
+    : appointmentTime
+      ? `Selected ${appointmentTime}.`
+      : "Choose a date and a slot that suits you."
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -207,7 +242,12 @@ function AppointmentRequest({
             type="date"
             value={appointmentDate}
             onChange={(event) => {
-              setAppointmentDate(event.target.value)
+              const date = event.target.value
+
+              setAppointmentDate(date)
+              setAppointmentTime("")
+              setBookedSlots([])
+              setIsLoadingSlots(Boolean(date))
               setError(null)
             }}
             className="h-10 bg-background pr-9 focus-visible:border-brand focus-visible:ring-brand/25 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0"
@@ -227,31 +267,48 @@ function AppointmentRequest({
             aria-label="Available time slots"
             className="grid grid-cols-4 gap-2"
           >
-            {TIME_SLOTS.map((slot) => (
-              <button
-                key={slot}
-                type="button"
-                onClick={() => {
-                  setAppointmentTime(slot)
-                  setError(null)
-                }}
-                aria-pressed={appointmentTime === slot}
-                className={cn(
-                  "h-8 rounded-md border text-[11px] transition-colors",
-                  appointmentTime === slot
-                    ? "border-brand bg-brand font-semibold text-brand-foreground"
-                    : "border-border/70 bg-muted text-muted-foreground hover:border-brand/40 hover:text-foreground"
-                )}
-              >
-                {slot}
-              </button>
-            ))}
+            {TIME_SLOTS.map((slot) => {
+              const isBooked = bookedSlots.includes(slot)
+
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  disabled={isBooked || isLoadingSlots}
+                  onClick={() => {
+                    setAppointmentTime(slot)
+                    setError(null)
+                  }}
+                  aria-pressed={appointmentTime === slot}
+                  aria-label={
+                    isBooked ? `${slot} — already booked` : `Book ${slot}`
+                  }
+                  className={cn(
+                    "h-8 rounded-md border text-[11px] transition-colors",
+                    isBooked
+                      ? "cursor-not-allowed border-destructive/30 bg-destructive/10 text-destructive/60 line-through dark:text-destructive/70"
+                      : appointmentTime === slot
+                        ? "border-brand bg-brand font-semibold text-brand-foreground"
+                        : "border-border/70 bg-muted text-muted-foreground hover:border-brand/40 hover:text-foreground"
+                  )}
+                >
+                  {slot}
+                </button>
+              )
+            })}
           </div>
           <p className="mt-2 text-[11px] text-muted-foreground">
-            {appointmentTime
-              ? `Selected ${appointmentTime}.`
-              : "Choose a date and a slot that suits you."}
+            {slotHint}
           </p>
+          {bookedSlots.length > 0 ? (
+            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <span
+                className="size-2 rounded-full bg-destructive/50"
+                aria-hidden="true"
+              />
+              Crossed-out slots are already booked.
+            </p>
+          ) : null}
         </div>
       </div>
 

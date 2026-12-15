@@ -45,3 +45,11 @@ export type NewAppointmentInput = Omit<
   Appointment,
   "id" | "status" | "paymentStatus" | "createdAt"
 >
+
+/** Appointment counts for one customer, returned by the stats API. */
+export type AppointmentStats = {
+  totalAppointments: number
+  pendingAppointments: number
+  confirmedAppointments: number
+  cancelledAppointments: number
+}

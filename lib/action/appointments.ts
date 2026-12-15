@@ -31,6 +31,20 @@ export async function createAppointmentRequest(
     )
   }
 
+  // The API refuses two bookings for the same customer at the same date and
+  // time, or a slot that another customer has already taken.
+  if (response.status === 409) {
+    const { message = "" } = (await response.json().catch(() => ({}))) as {
+      message?: string
+    }
+
+    throw new Error(
+      message.includes("already have an appointment")
+        ? "You already booked this date and time for another service."
+        : "This slot is already booked. Please choose another time."
+    )
+  }
+
   if (!response.ok) {
     throw new Error(
       "Could not send your appointment request. Please try again."
