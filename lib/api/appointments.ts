@@ -115,3 +115,16 @@ export async function getAppointmentStats(
 
   return res.json();
 }
+
+
+
+
+export async function getAllAppointmentStats() {
+  const res = await fetch(`${API_BASE_URL}/appointments/stats`, {
+    cache: "no-store",
+  });
+
+  if (!res.ok) throw new Error("Failed to fetch appointment stats");
+
+  return res.json();
+}

@@ -9,7 +9,10 @@ import {
 } from "lucide-react"
 
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header"
-import { getTotalCollectedAmount } from "@/lib/api/transactions"
+import {
+  getTotalCollectedAmount,
+  getTransactions,
+} from "@/lib/api/transactions"
 import { getTotalUsers } from "@/lib/api/users"
 import { formatPrice } from "@/lib/appointment-format"
 import { cn } from "@/lib/utils"
@@ -29,7 +32,6 @@ const PLACEHOLDER = {
   totalAppointments: 7,
   pendingAppointments: 3,
   confirmedAppointments: 3,
-  totalPayments: 1,
 }
 
 const BRAND_ICON =
@@ -37,14 +39,20 @@ const BRAND_ICON =
 
 export default async function AdminOverviewPage() {
   let totalCustomers = 0
+  let transactionCount = 0
   let totalCollected = 0
   let error: string | null = null
 
   try {
-    ;[totalCustomers, totalCollected] = await Promise.all([
-      getTotalUsers(),
-      getTotalCollectedAmount(),
-    ])
+    const [loadedCustomers, transactions, loadedTotalCollected] =
+      await Promise.all([
+        getTotalUsers(),
+        getTransactions(),
+        getTotalCollectedAmount(),
+      ])
+    totalCustomers = loadedCustomers
+    transactionCount = transactions.length
+    totalCollected = loadedTotalCollected
   } catch (loadError) {
     error =
       loadError instanceof Error
@@ -99,7 +107,7 @@ export default async function AdminOverviewPage() {
       key: "payments",
       label: "Total successful payments",
       caption: `${formatPrice(totalCollected)} collected`,
-      value: PLACEHOLDER.totalPayments,
+      value: transactionCount,
       icon: CreditCard,
       iconClassName:
         "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
