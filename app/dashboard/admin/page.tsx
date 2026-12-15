@@ -9,6 +9,8 @@ import {
 } from "lucide-react"
 
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header"
+import { getAllAppointmentStats } from "@/lib/api/appointments"
+import { getServices } from "@/lib/api/services"
 import {
   getTotalCollectedAmount,
   getTransactions,
@@ -16,22 +18,18 @@ import {
 import { getTotalUsers } from "@/lib/api/users"
 import { formatPrice } from "@/lib/appointment-format"
 import { cn } from "@/lib/utils"
+import type { AppointmentStats } from "@/types/appointment"
 
 export const metadata: Metadata = {
   title: "Admin overview — Beardoo",
   description: "How the salon is doing today.",
 }
 
-/**
- * Sample figures for the sections that are not wired to the API yet.
- * Replace them one by one once their endpoints are ready.
- */
-const PLACEHOLDER = {
-  activeServices: 9,
-  totalServices: 10,
-  totalAppointments: 7,
-  pendingAppointments: 3,
-  confirmedAppointments: 3,
+const EMPTY_APPOINTMENT_STATS: AppointmentStats = {
+  totalAppointments: 0,
+  pendingAppointments: 0,
+  confirmedAppointments: 0,
+  cancelledAppointments: 0,
 }
 
 const BRAND_ICON =
@@ -41,18 +39,29 @@ export default async function AdminOverviewPage() {
   let totalCustomers = 0
   let transactionCount = 0
   let totalCollected = 0
+  let appointmentStats = EMPTY_APPOINTMENT_STATS
+  let totalServices = 0
+  let activeServices = 0
   let error: string | null = null
 
   try {
-    const [loadedCustomers, transactions, loadedTotalCollected] =
+    const [customers, transactions, collected, stats, services] =
       await Promise.all([
         getTotalUsers(),
         getTransactions(),
         getTotalCollectedAmount(),
+        getAllAppointmentStats(),
+        getServices(),
       ])
-    totalCustomers = loadedCustomers
+
+    totalCustomers = customers
     transactionCount = transactions.length
-    totalCollected = loadedTotalCollected
+    totalCollected = collected
+    appointmentStats = stats
+    totalServices = services.length
+    activeServices = services.filter(
+      (service) => service.status === "active"
+    ).length
   } catch (loadError) {
     error =
       loadError instanceof Error
@@ -72,8 +81,8 @@ export default async function AdminOverviewPage() {
     {
       key: "services",
       label: "Total active services",
-      caption: `${PLACEHOLDER.totalServices} services in total`,
-      value: PLACEHOLDER.activeServices,
+      caption: `${totalServices} services in total`,
+      value: activeServices,
       icon: Scissors,
       iconClassName: BRAND_ICON,
     },
@@ -81,7 +90,7 @@ export default async function AdminOverviewPage() {
       key: "requests",
       label: "Total appointment requests",
       caption: "All time",
-      value: PLACEHOLDER.totalAppointments,
+      value: appointmentStats.totalAppointments,
       icon: CalendarDays,
       iconClassName: BRAND_ICON,
     },
@@ -89,7 +98,7 @@ export default async function AdminOverviewPage() {
       key: "pending",
       label: "Pending appointments",
       caption: "Need your review",
-      value: PLACEHOLDER.pendingAppointments,
+      value: appointmentStats.pendingAppointments,
       icon: Clock,
       iconClassName:
         "bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
@@ -98,7 +107,7 @@ export default async function AdminOverviewPage() {
       key: "confirmed",
       label: "Confirmed appointments",
       caption: "Scheduled visits",
-      value: PLACEHOLDER.confirmedAppointments,
+      value: appointmentStats.confirmedAppointments,
       icon: CircleCheck,
       iconClassName:
         "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",

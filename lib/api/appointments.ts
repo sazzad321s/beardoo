@@ -119,7 +119,7 @@ export async function getAppointmentStats(
 
 
 
-export async function getAllAppointmentStats() {
+export async function getAllAppointmentStats(): Promise<AppointmentStats> {
   const res = await fetch(`${API_BASE_URL}/appointments/stats`, {
     cache: "no-store",
   });
