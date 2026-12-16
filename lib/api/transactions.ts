@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/api/config"
+import { authFetch } from "@/lib/server"
 import type { PaymentStatus } from "@/types/appointment"
 import type { Transaction } from "@/types/transaction"
 
@@ -21,7 +22,7 @@ export async function getTransactions(): Promise<Transaction[]> {
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/transactions`, {
+    response = await authFetch(`${API_BASE_URL}/transactions`, {
       cache: "no-store",
     })
   } catch {
@@ -66,7 +67,7 @@ export async function getTotalCollectedAmount(): Promise<number> {
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/transactions/total-collected`, {
+    response = await authFetch(`${API_BASE_URL}/transactions/total-collected`, {
       cache: "no-store",
     })
   } catch {

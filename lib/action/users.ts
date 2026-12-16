@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/api/config"
+import { apiFetch } from "@/lib/api/client"
 
 /** Blocks or unblocks a customer account. */
 export async function updateUserBlockStatus(
@@ -8,7 +8,7 @@ export async function updateUserBlockStatus(
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/users/${id}/block`, {
+    response = await apiFetch(`/users/${id}/block`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -40,7 +40,7 @@ export async function updateUser(
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/users/${id}`, {
+    response = await apiFetch(`/users/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",

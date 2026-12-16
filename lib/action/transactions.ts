@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../api/config";
+import { authFetch } from "@/lib/server";
 
 type VerifyPaymentResponse = {
   success: boolean;
@@ -14,7 +15,7 @@ export async function verifyCheckoutPayment(
     throw new Error("Session ID is required");
   }
 
-  const response = await fetch(
+  const response = await authFetch(
     `${API_BASE_URL}/payments/checkout-verify`,
     {
       method: "POST",

@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/api/config"
+import { apiFetch } from "@/lib/api/client"
 import type { NewAppointmentInput } from "@/types/appointment"
 
 /**
@@ -18,7 +18,7 @@ export async function createAppointmentRequest(
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/appointments`, {
+    response = await apiFetch("/appointments", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -58,16 +58,13 @@ export async function updateAppointmentStatus(
   id: string,
   status: "pending" | "confirmed" | "cancelled"
 ) {
-  const response = await fetch(
-    `${API_BASE_URL}/appointments/${id}/status`,
-    {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ status }),
-    }
-  );
+  const response = await apiFetch(`/appointments/${id}/status`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ status }),
+  });
 
   if (!response.ok) {
     throw new Error("Failed to update appointment status");
@@ -78,7 +75,7 @@ export async function updateAppointmentStatus(
 
 
 export async function cancelAppointment(id: string) {
-  const res = await fetch(`${API_BASE_URL}/appointments/${id}/cancel`, {
+  const res = await apiFetch(`/appointments/${id}/cancel`, {
     method: "PATCH",
   });
 
@@ -89,7 +86,7 @@ export async function cancelAppointment(id: string) {
 
 
 export async function deleteAppointment(id: string) {
-  const res = await fetch(`${API_BASE_URL}/appointments/${id}`, {
+  const res = await apiFetch(`/appointments/${id}`, {
     method: "DELETE",
   });
 

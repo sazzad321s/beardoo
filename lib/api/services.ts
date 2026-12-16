@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/api/config"
+import { authFetch } from "@/lib/server"
 import type { Service } from "@/types/service"
 
 /** A service document exactly as the API returns it (MongoDB uses `_id`). */
@@ -32,7 +33,9 @@ export async function getServiceById(id: string): Promise<Service> {
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/services/${id}`, { cache: "no-store" })
+    response = await authFetch(`${API_BASE_URL}/services/${id}`, {
+      cache: "no-store",
+    })
   } catch {
     throw new Error(
       "Could not reach the services API. Please check your connection and try again."

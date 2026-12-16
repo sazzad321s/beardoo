@@ -11,7 +11,7 @@ export const getServerSession = cache(async () => {
 })
 
 export async function requireUser() {
-  const session = await getServerSession()
+const session = await getServerSession()
 
   if (!session?.user) {
     redirect("/sign-in")

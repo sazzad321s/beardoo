@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/lib/api/config"
 import type { Appointment, AppointmentStats } from "@/types/appointment"
+import { authFetch } from "../server";
 
 /** An appointment document exactly as the API returns it (MongoDB uses `_id`). */
 type ApiAppointment = Omit<Appointment, "id"> & { _id: string }
@@ -11,11 +12,11 @@ export async function getAppointmentsByEmail(
   let response: Response
 
   try {
-    response = await fetch(
-      `${API_BASE_URL}/appointments/${encodeURIComponent(email)}`,
-      { cache: "no-store" }
-    )
-  } catch {
+    const api = `${API_BASE_URL}/appointments/${encodeURIComponent(email)}`;
+    response = await authFetch(api, { cache: "no-store" });
+  }
+    
+   catch {
     throw new Error(
       "Could not reach the appointments API. Please check your connection and try again."
     )
@@ -36,12 +37,15 @@ export async function getAppointmentsByEmail(
 }
 
 
+
 //All appointment get api
 export async function getAllAppointments(): Promise<Appointment[]> {
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/appointments`, { cache: "no-store" })
+    response = await authFetch(`${API_BASE_URL}/appointments`, {
+      cache: "no-store",
+    })
   } catch {
     throw new Error(
       "Could not reach the appointments API. Please check your connection and try again."
@@ -67,7 +71,7 @@ export async function getAppointmentById(id: string): Promise<Appointment> {
   let response: Response
 
   try {
-    response = await fetch(
+    response = await authFetch(
       `${API_BASE_URL}/appointmentsid/${encodeURIComponent(id)}`,
       { cache: "no-store" }
     )
@@ -91,7 +95,7 @@ export async function getBookedSlots(
   appointmentDate: string,
   serviceId: string
 ): Promise<string[]> {
-  const res = await fetch(
+  const res = await authFetch(
     `${API_BASE_URL}/appointments/booked-slots?appointmentDate=${appointmentDate}&serviceId=${serviceId}`,
     { cache: "no-store" }
   );
@@ -106,7 +110,7 @@ export async function getBookedSlots(
 export async function getAppointmentStats(
   userId: string
 ): Promise<AppointmentStats> {
-  const res = await fetch(
+  const res = await authFetch(
     `${API_BASE_URL}/appointments/stats/${userId}`,
     { cache: "no-store" }
   );
@@ -119,8 +123,8 @@ export async function getAppointmentStats(
 
 
 
-export async function getAllAppointmentStats(): Promise<AppointmentStats> {
-  const res = await fetch(`${API_BASE_URL}/appointments/stats`, {
+export async function getAllAppointmentStats() {
+  const res = await authFetch(`${API_BASE_URL}/appointments/stats`, {
     cache: "no-store",
   });
 

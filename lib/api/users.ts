@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "@/lib/api/config"
+import { authFetch } from "@/lib/server"
 import type { User } from "@/types/user"
 
 /** A user document exactly as the API returns it. */
@@ -17,7 +18,7 @@ export async function getUsers(): Promise<User[]> {
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/users`, {
+    response = await authFetch(`${API_BASE_URL}/users`, {
       cache: "no-store",
     })
   } catch {
@@ -45,7 +46,7 @@ export async function getUsers(): Promise<User[]> {
 
 
 export async function getTotalUsers(): Promise<number> {
-  const res = await fetch(`${API_BASE_URL}/users/count`, {
+  const res = await authFetch(`${API_BASE_URL}/users/count`, {
     cache: "no-store",
   });
 

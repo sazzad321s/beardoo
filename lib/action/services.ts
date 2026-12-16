@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/api/config"
+import { apiFetch } from "@/lib/api/client"
 import { uploadImage } from "@/lib/upload-image"
 import type { NewServiceInput, Service } from "@/types/service"
 
@@ -26,7 +26,7 @@ export async function createService(input: NewServiceInput): Promise<Service> {
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/services`, {
+    response = await apiFetch("/services", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -74,7 +74,7 @@ export async function updateService(
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/services/${service.id}`, {
+    response = await apiFetch(`/services/${service.id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -100,7 +100,7 @@ export async function deleteService(service: Service): Promise<void> {
   let response: Response
 
   try {
-    response = await fetch(`${API_BASE_URL}/services/${service.id}`, {
+    response = await apiFetch(`/services/${service.id}`, {
       method: "DELETE",
     })
   } catch {
